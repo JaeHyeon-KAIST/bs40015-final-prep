@@ -1,0 +1,3376 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 모의고사 엔진 템플릿(exam-prep-kit). tools/build_mock.py가 대괄호 자리표시자, KATEX·HOWTO·EXAM_DATA·MATH_INIT 표시, 한국어 번역 토글 표시를 채우거나 지운다 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introduction to Genomics (BS40015) 모의고사</title>
+<meta name="description" content="Introduction to Genomics (BS40015) 기말고사 모의고사. 모범답안·채점기준, 답안을 .md로 내보내 Claude/GPT에게 채점받기.">
+<meta property="og:title" content="Introduction to Genomics (BS40015) 모의고사">
+<meta property="og:description" content="시퀀싱 기술 · NGS 데이터 형식 · RNA-seq · Virtual cell · 후성유전체·ChIP-seq · 3D genome(3C·Hi-C·TAD)">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%2322c08a%22/%3E%3C/svg%3E">
+<meta name="color-scheme" content="light">
+<!-- KaTeX 0.16.9 (MIT): 학습노트와 모의고사가 같은 파일을 함께 쓴다 -->
+<link rel="stylesheet" href="assets/katex/katex.css">
+<script src="assets/katex/katex.min.js"></script>
+<script src="assets/katex/auto-render.min.js"></script>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f4f6;
+  --text: #1a1f2b;
+  --muted: #5c6575;
+  --border: #dde2e8;
+  --accent: #14a874;
+  --accent-ink: #0b7a54;
+  --accent-soft: #e3f6ee;
+  --short: #2563eb;
+  --short-soft: #e6eefc;
+  --long: #9333ea;
+  --long-soft: #f3e8fd;
+  --warn: #b45309;
+  --warn-soft: #fdf3e2;
+  --danger: #c2410c;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+  --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html, body { overscroll-behavior: none; }  /* 스크롤 끝 바운스 끄기 */
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.75 var(--font); word-break: keep-all; overflow-wrap: break-word;
+}
+button, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent-ink); }
+code {
+  font-family: var(--mono); font-size: .88em; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 5px; padding: 0 .3em;
+}
+
+/* top bar */
+.topbar {
+  position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 960px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 10px;
+  align-items: center; flex-wrap: wrap;
+}
+.brand { font-weight: 700; display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.brand::before {
+  content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); flex: none;
+}
+.brand small { font-weight: 500; color: var(--muted); }
+.btn {
+  border: 1px solid var(--border); background: var(--surface); border-radius: 8px;
+  padding: 6px 12px; cursor: pointer; white-space: nowrap; line-height: 1.4;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { background: transparent; }
+.btn:disabled { opacity: .45; cursor: default; }
+
+main { max-width: 960px; margin: 0 auto; padding: 20px 16px 80px; }
+.view[hidden] { display: none !important; }
+
+/* home */
+.hero { margin: 8px 0 18px; }
+.hero h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -.01em; }
+.hero p { margin: 0; color: var(--muted); }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 18px 20px;
+}
+.info ul { margin: 6px 0 0; padding-left: 1.2em; }
+.info li { margin: 2px 0; }
+.info h2 { font-size: 1.05rem; margin: 0 0 4px; }
+.notice { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: .92rem; }
+.notice[hidden] { display: none; }
+.sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 18px; }
+.set-card { display: flex; flex-direction: column; gap: 8px; }
+.set-card h3 { margin: 0; font-size: 1.15rem; }
+.set-card .sub { color: var(--muted); font-size: .92rem; }
+.set-card ol { margin: 4px 0 6px; padding-left: 1.3em; font-size: .9rem; }
+.set-card .row { display: flex; gap: 8px; align-items: center; margin-top: auto; flex-wrap: wrap; }
+.pill {
+  display: inline-block; font-size: .78rem; padding: 2px 9px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--muted); background: var(--surface-2);
+}
+.pill.done { color: var(--accent-ink); background: var(--accent-soft); border-color: transparent; }
+.pill.prog { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+.howto { margin-top: 18px; font-size: .92rem; color: var(--muted); }
+.howto b { color: var(--text); }
+
+/* exam */
+.exam-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 4px 0 6px; }
+.exam-head h1 { font-size: 1.45rem; margin: 0; }
+.exam-head .sub { color: var(--muted); }
+.toolbar {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0 16px;
+}
+.toolbar label { display: inline-flex; gap: 6px; align-items: center; font-size: .92rem; color: var(--muted); cursor: pointer; }
+.qnav { display: flex; gap: 6px; flex-wrap: wrap; }
+.qchip {
+  border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 4px 10px;
+  font-size: .88rem; cursor: pointer;
+}
+.qchip b { margin-right: 4px; }
+.qchip .cnt { color: var(--muted); }
+.qchip.full { border-color: var(--accent); }
+.banner {
+  padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink);
+  margin-bottom: 14px; font-size: .94rem;
+}
+.banner[hidden] { display: none; }
+
+.q { margin-bottom: 22px; scroll-margin-top: 80px; }
+.q-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px; }
+.q-no { font-weight: 800; color: var(--accent-ink); font-size: 1.2rem; }
+.q-title { font-weight: 700; font-size: 1.12rem; }
+.q-meta { margin-left: auto; color: var(--muted); font-size: .86rem; display: flex; gap: 8px; flex-wrap: wrap; }
+.intro { margin: 0 0 6px; }
+.ko { color: var(--muted); font-size: .93rem; }
+body.hide-ko .ko { display: none; }
+
+.part { padding: 14px 0 6px; border-top: 1px dashed var(--border); }
+.part:first-of-type { border-top: 0; }
+.part-head { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; flex-wrap: wrap; }
+.plabel { font-weight: 700; }
+.badge { font-size: .74rem; padding: 1px 8px; border-radius: 999px; font-weight: 600; }
+.badge.short { color: var(--short); background: var(--short-soft); }
+.badge.long { color: var(--long); background: var(--long-soft); }
+.pts { color: var(--muted); font-size: .86rem; }
+.prompt p, .md p { margin: .35em 0; }
+.md ul, .md ol { margin: .35em 0; padding-left: 1.35em; }
+.md li { margin: .15em 0; }
+.md li > ul { margin: .1em 0; }
+.md .math-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.md .tbl { overflow-x: auto; margin: .5em 0; }
+.md table { border-collapse: collapse; font-size: .9rem; min-width: 100%; }
+.md th, .md td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; vertical-align: top; }
+.md th { background: var(--surface-2); }
+.katex-display { margin: .4em 0; }
+
+textarea.ans {
+  width: 100%; margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2); resize: vertical;
+  line-height: 1.6; min-height: 6.5em;
+}
+textarea.ans.long { min-height: 13em; }
+textarea.ans:focus { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); border-color: var(--accent); background: var(--surface); }
+textarea.ans[readonly] { opacity: .9; }
+.ans-foot { display: flex; justify-content: flex-end; gap: 10px; font-size: .8rem; color: var(--muted); margin-top: 2px; }
+
+details.key {
+  margin: 10px 0 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
+}
+details.key > summary { cursor: pointer; padding: 8px 12px; font-weight: 600; color: var(--accent-ink); }
+details.key .key-body { padding: 0 14px 12px; }
+details.key h4 { margin: 10px 0 4px; font-size: .9rem; color: var(--muted); }
+.rubric li > span.rp { color: var(--accent-ink); font-weight: 700; margin-right: 4px; }
+
+/* dialog */
+dialog {
+  width: min(880px, calc(100vw - 24px)); max-height: calc(100vh - 32px); border: 1px solid var(--border);
+  border-radius: 14px; padding: 0; background: var(--surface); color: var(--text);
+}
+dialog::backdrop { background: rgba(10, 14, 20, .45); }
+.dlg { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
+.dlg-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.dlg-head h2 { margin: 0; font-size: 1.1rem; margin-right: auto; }
+.dlg-body { padding: 14px 18px; overflow: auto; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 620px) { .opts { grid-template-columns: 1fr; } }
+.opt {
+  border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; display: block;
+}
+.opt input { margin-right: 6px; }
+.opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.opt b { display: inline; }
+.opt p { margin: 4px 0 0; color: var(--muted); font-size: .88rem; }
+textarea.preview {
+  width: 100%; height: 42vh; margin-top: 12px; font: 12.5px/1.5 var(--mono); padding: 10px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); resize: vertical;
+}
+.dlg-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.dlg-foot .msg { margin-right: auto; color: var(--accent-ink); font-size: .9rem; }
+
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .card { padding: 14px; }
+  .q-meta { margin-left: 0; width: 100%; }
+}
+
+/* ---------- 학습노트와 같은 차분한 디자인: 초록=핵심, 주황=주의, 회색=보조. 박스는 배경 대신 왼쪽 띠 ---------- */
+:root { --rule: #cfd6de; --muted-strong: #4a5462; --warn-ink: #a5560a; }
+main, .topbar-inner { max-width: 920px; }
+.card { padding: 22px 28px; border-color: color-mix(in srgb, var(--border) 70%, transparent); }
+.q { padding: 26px 34px 22px; }
+.q-title { font-size: 1.15rem; }
+.part { padding: 20px 0 10px; }
+.prompt { font-size: 1.02rem; }
+.md p { margin: .45em 0; }
+.md li { margin: .3em 0; }
+.md li::marker { color: var(--muted); }
+.md strong, .md b { font-weight: 650; }
+.md th, .md td { min-width: 4.5em; }
+/* 한국어 번역: 영어 문제와 구분되게 회색 + 얇은 왼쪽 띠 */
+.ko { color: var(--muted-strong); font-size: .93rem; border-left: 2px solid var(--rule); padding-left: 12px; margin: 6px 0 2px; }
+/* 단답/서술 표시: 파랑·보라 대신 회색/초록 */
+.badge.short { color: var(--muted-strong); background: none; border: 1px solid var(--rule); }
+.badge.long { color: var(--accent-ink); background: var(--accent-soft); }
+textarea.ans { line-height: 1.7; }
+/* 모범답안 박스 */
+details.key { background: none; border: 0; border-left: 3px solid var(--accent); border-radius: 0; margin: 14px 0 6px; }
+details.key > summary { padding: 6px 14px; }
+details.key .key-body { padding: 2px 14px 10px 16px; }
+.kblk { margin: 14px 0 0; }
+.kblk > .kt { font-size: .92rem; font-weight: 750; color: var(--muted-strong); margin-bottom: 4px; }
+.kblk > .kt small { font-weight: 500; color: var(--muted); margin-left: 6px; }
+.kblk.ans > .kt { color: var(--accent-ink); }
+.kblk.rub, .kblk.mis { border-left: 2px solid var(--rule); padding-left: 14px; }
+.kblk.mis { border-left-color: var(--warn); }
+.kblk.mis > .kt { color: var(--warn-ink); }
+.kblk.mis li::marker { content: "✗  "; color: var(--warn-ink); }
+.rubric { padding-left: 1.1em; }
+/* 배점 칸만(수식 span에 걸리면 줄바꿈이 막힌다) */
+.rubric li > span.rp { display: inline-block; min-width: 3.2em; }
+/* 풀이 안내 카드 */
+.lang-note { border-left: 3px solid var(--accent); padding: 14px 18px; margin-top: 18px; }
+.lang-note h2 { font-size: 1.05rem; margin: 0 0 4px; color: var(--accent-ink); }
+.lang-note ul { margin: 6px 0 0; padding-left: 1.2em; }
+.lang-note li { margin: 3px 0; }
+.toolbar .hint { font-size: .8rem; color: var(--muted); }
+/* 화면 전환 직후 관성 잠금(아래 toTop 참고) */
+html.navlock { overflow: hidden; }
+@media (max-width: 560px) {
+  .q { padding: 18px 16px 14px; }
+  .toolbar .hint { display: none; }
+  /* 상단바를 한 줄로: 긴 이름은 줄이고, 시험 화면에서는 제목 글자를 숨긴다 */
+  .topbar-inner { gap: 6px; padding: 8px 10px; flex-wrap: nowrap; }
+  .topbar .btn { padding: 5px 9px; font-size: 14px; }
+  .brand small, .btn .long { display: none; }
+  body.in-exam .brand .bt { display: none; }
+}
+/* 지문 인용(> ), 밑줄(__ __), 모범답안 표 */
+.md blockquote { margin: .6em 0; padding: 10px 16px; border-left: 3px solid var(--rule); background: var(--surface-2); border-radius: 0 10px 10px 0; line-height: 1.9; }
+.md blockquote p { margin: .2em 0; }
+.md u { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.md td, .md th { word-break: keep-all; }
+.md th { white-space: nowrap; }
+body.in-exam .topbar .nav-x { display: none; }
+@media (max-width: 560px) { .topbar .nav-x { display: none; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="bt">Introduction to Genomics (BS40015) 모의고사</span> <small id="brandSet"></small></div>
+    <a class="btn ghost" href="study_guide.html">학습노트</a>
+    <button class="btn" id="btnHome" hidden><span class="long">세트 </span>목록</button>
+    <button class="btn" id="btnExport" hidden>내보내기<span class="long"> (.md)</span></button>
+    <button class="btn primary" id="btnSubmit" hidden>제출<span class="long"> · 모범답안 보기</span></button>
+  </div>
+</header>
+
+<main>
+  <!-- ───────── HOME ───────── -->
+  <section class="view" id="viewHome">
+    <div class="hero">
+      <h1>기말고사 모의고사</h1>
+      <p>Introduction to Genomics (BS40015) · 예상 형식: 6문항 서술·계산형, 135분 · 영어 문제 + 한국어 번역</p>
+    </div>
+    <div class="card info">
+      <h2>실제 시험 안내</h2>
+      <ul id="metaList"></ul>
+      <div class="notice" id="storageWarn" hidden>이 브라우저에서는 자동 저장이 안 됩니다. 다 쓰면 꼭 <b>내보내기</b>로 답안을 저장하세요.</div>
+    </div>
+    <div class="card lang-note">
+      <h2>✍️ 이렇게 풀어 보세요</h2>
+      <ul>
+        <li>실제 시험 형식은 공지되지 않았습니다. 슬라이드 질문을 변형한 <b>예상 문제</b>입니다.</li>
+        <li>세트 하나를 135분 안에 실제 시험처럼 풀어 보세요. 답안은 한국어로, 핵심 영어 용어를 함께 쓰세요.</li>
+        <li>계산 문제는 식과 단위를 단계별로 쓰세요. 제출하면 모범답안·채점기준이 열립니다.</li>
+        <li>답안을 .md로 내보내 Claude/GPT에게 채점받을 수 있습니다.</li>
+      </ul>
+    </div>
+    <div class="sets" id="setList"></div>
+    <div class="howto card" style="margin-top:18px">
+      <b>사용법</b> — 세트를 골라 답을 타이핑(자동 저장) → <b>제출 · 모범답안 보기</b>를 누르면 모범답안과 채점기준이 열립니다(제출 후엔 답안 수정 잠금).
+      채점은 <b>내보내기</b>에서 두 가지 중 고르세요.
+      <ul style="margin:6px 0 0; padding-left:1.2em">
+        <li><b>Claude Code용</b> — <code>mock_exam.html</code>이 있는 폴더에서 연 Claude Code 세션에 붙여넣기. 답안만 들어 있고, 문제·채점기준은 Claude가 그 파일 안의 데이터에서 찾아봅니다. 웹에서 풀었다면 이 페이지를 저장해 그 폴더에 두거나, 아래 일반용을 쓰세요.</li>
+        <li><b>일반 Claude/GPT용</b> — 채팅에 그대로 붙여넣기. 과목 배경·시험 형식·채점 지침·문제·모범답안·채점기준·내 답안이 모두 들어 있습니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ───────── EXAM ───────── -->
+  <section class="view" id="viewExam" hidden>
+    <div class="exam-head">
+      <h1 id="examTitle"></h1>
+      <span class="sub" id="examSub"></span>
+    </div>
+    <div class="toolbar">
+      <nav class="qnav" id="qnav"></nav>
+      <span style="flex:1"></span>
+      <label title="실전 연습은 끄고 영어 문제로 풀어 보세요"><input type="checkbox" id="toggleKo" checked> 한국어 번역</label><span class="hint">실전 연습은 끄고</span>
+      <button class="btn" id="btnReset">다시 풀기</button>
+    </div>
+    <div class="banner" id="submittedBanner" hidden></div>
+    <div id="questions"></div>
+  </section>
+</main>
+
+<dialog id="dlgExport">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2>답안 내보내기</h2>
+      <button class="btn ghost" id="dlgClose" aria-label="닫기">닫기</button>
+    </div>
+    <div class="dlg-body">
+      <div class="opts">
+        <label class="opt on" data-mode="cc">
+          <input type="radio" name="mode" value="cc" checked><b>Claude Code 세션용 (간결)</b>
+          <p><code>mock_exam.html</code>이 있는 폴더에서 연 Claude Code에 붙여넣기. 내 답안 + 문항 ID만. 문제·모범답안·채점기준은 Claude가 그 파일에서 찾음.</p>
+        </label>
+        <label class="opt" data-mode="full">
+          <input type="radio" name="mode" value="full"><b>일반 Claude / GPT용 (자기완결)</b>
+          <p>과목 배경, 시험 형식, 채점 지침, 문제, 모범답안, 채점기준, 내 답안까지 전부 포함.</p>
+        </label>
+      </div>
+      <textarea class="preview" id="preview" readonly spellcheck="false"></textarea>
+    </div>
+    <div class="dlg-foot">
+      <span class="msg" id="dlgMsg"></span>
+      <button class="btn" id="btnCopy">클립보드에 복사</button>
+      <button class="btn primary" id="btnDownload">.md 다운로드</button>
+    </div>
+  </div>
+</dialog>
+
+<script id="exam-conf">
+window.MOCK_CONF = {"title": "Introduction to Genomics (BS40015) 모의고사", "ls": "genomics", "file": "mock_exam.html", "math": true, "underline": false, "placeholder": "한국어로 답안을 쓰세요. 핵심 영어 용어 병기, 계산은 식과 단위까지.", "answer_note": "한국어 답안 예시", "per_question_min": null, "export_title": "Introduction to Genomics (BS40015) 기말고사", "guide_label": "Introduction to Genomics (BS40015) 학습노트", "format_note": "이 모의고사는 슬라이드 질문과 필기로 만든 예상 문제입니다. 실제 시험 형식은 공지되지 않았습니다.", "grading_note_cc": "rubric 배점대로 부분점수를 주세요.", "grading_rules": ["모범답안과 표현이 달라도 개념이 맞으면 인정합니다."]};
+</script>
+<script id="exam-data">
+/* Introduction to Genomics (BS40015) 모의고사 문제 데이터
+ * - Claude Code 채점 시: 내보낸 MD 의 파트 ID(예: A1a)로 이 파일에서 prompt_en(문제) / prompt_ko / model_answer / rubric / mistakes 를 찾는다.
+ * - 원본은 과목 작업 폴더의 mock/set_*.json 이다. 고칠 때는 JSON을 고치고 build_mock.py로 다시 만든다.
+ */
+(function () {
+  const clean = (s) => (typeof s === "string" ? s.replace(/^\n+/, "").replace(/\s+$/, "") : s);
+  const walk = (o) => Array.isArray(o) ? o.map(walk) : (o && typeof o === "object") ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, walk(v)])) : clean(o);
+  window.MOCK_EXAM = { meta: {"course": "Introduction to Genomics (BS40015), 정인경 교수", "exam": "기말고사 — 2026-12-14(월) 09:30–11:45, E6-3 #2204 (문항 수·형식 비공개)", "style": ["형식 미공지. 수업 Quiz가 슬라이드 질문 형태였으므로 슬라이드 질문 변형 서술·계산형으로 예상"], "scope": ["전 범위 가정: week1~15 (유전체 개요, 고유전체, 유전자 주석·Sanger, NGS 플랫폼, 라이브러리·파일 형식, RNA-seq, 후성유전체, ChIP-seq, 3C·Hi-C·TAD). Virtual cell(week9)은 이 모의고사에 없음"]}, sets: [] };
+  window.MOCK_EXAM_ADD = (set) => { window.MOCK_EXAM.sets = window.MOCK_EXAM.sets.filter((x) => x.id !== set.id).concat([walk(set)]); };
+})();
+</script>
+<script id="exam-data-A">
+window.MOCK_EXAM_ADD({
+ "id": "A",
+ "title": "모의고사 A",
+ "subtitle": "비암호화 변이·GWAS · Illumina SBS·출력 계산 · FASTQ·SAM FLAG · RNA 품질·농축 · ChIP-seq·FRiP · 3C 대조군",
+ "duration_min": 135,
+ "questions": [
+  {
+   "id": "A1",
+   "title": "비암호화 변이와 GWAS의 한계",
+   "topic": "c1 · Week 1 유전체학 개요",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "A genome-wide association study (GWAS) of type 2 diabetes compared about 50,000 cases and 50,000 controls. Three lead SNPs were reported:\n\n| SNP | Location (nearest gene) | p-value |\n|---|---|---|\n| rs-A | intron of gene *KLX1* | $2\\times10^{-9}$ |\n| rs-B | 300 kb upstream of gene *PDR4*, no gene in between annotated as coding | $8\\times10^{-8}$ |\n| rs-C | missense variant in exon 3 of gene *TMR2* | $3\\times10^{-11}$ |",
+   "intro_ko": "제2형 당뇨병에 대한 전장 유전체 연관 분석(GWAS)에서 환자 약 50,000명과 대조군 약 50,000명을 비교했다. 대표 SNP 세 개가 보고되었다.\n\n| SNP | 위치(가장 가까운 유전자) | p-value |\n|---|---|---|\n| rs-A | 유전자 *KLX1*의 intron | $2\\times10^{-9}$ |\n| rs-B | 유전자 *PDR4* 상류 300 kb, 사이에 암호화 유전자로 주석된 것 없음 | $8\\times10^{-8}$ |\n| rs-C | 유전자 *TMR2* exon 3의 missense 변이 | $3\\times10^{-11}$ |",
+   "parts": [
+    {
+     "id": "A1a",
+     "label": "(a)",
+     "type": "short",
+     "points": 4,
+     "prompt_en": "Using the genome-wide significance threshold shown in the GWAS Catalog, state which of rs-A, rs-B and rs-C pass the threshold. Then state approximately what fraction of GWAS SNPs lie in protein-coding sequence, and whether rs-C is a typical or an atypical GWAS hit in this respect.",
+     "prompt_ko": "GWAS Catalog에서 쓰는 전장 유전체 유의수준을 기준으로 rs-A, rs-B, rs-C 중 기준을 통과하는 것을 고르시오. 그리고 GWAS SNP 중 단백질 암호화 서열에 놓인 것이 대략 어느 정도 비율인지 쓰고, 이 점에서 rs-C가 전형적인 GWAS 결과인지 아닌지 쓰시오.",
+     "model_answer": "1. **기준**: GWAS Catalog는 $p\\le5\\times10^{-8}$인 연관만 싣는다.\n2. rs-A는 $2\\times10^{-9}\\le5\\times10^{-8}$이므로 통과한다.\n3. rs-B는 $8\\times10^{-8}>5\\times10^{-8}$이므로 통과하지 못한다.\n4. rs-C는 $3\\times10^{-11}$이므로 통과한다.\n5. GWAS SNP 중 coding 부위에 있는 것은 약 4.9%다. 90% 이상이 noncoding(비암호화) 부위에 있다.\n6. 따라서 exon의 missense 변이인 rs-C는 **비전형적인** GWAS 결과다. 대부분의 GWAS SNP는 rs-A, rs-B처럼 intron이나 유전자 사이에 있다.\n\n(W1 p5, p41, p42)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "유의수준 $5\\times10^{-8}$을 쓰고 rs-A·rs-C 통과, rs-B 불통과를 모두 맞힘(하나라도 틀리면 0점)"
+      },
+      {
+       "pts": 1.5,
+       "text": "coding 비율 약 4.9% 또는 noncoding 90% 이상을 씀"
+      },
+      {
+       "pts": 1.5,
+       "text": "rs-C가 비전형적(소수인 coding 변이)이라고 판단함"
+      }
+     ],
+     "mistakes": [
+      "유의수준을 일반적인 0.05로 잡아 rs-B도 통과한다고 쓴다.",
+      "GWAS SNP 대부분이 단백질을 바꾸는 coding 변이라고 생각한다.",
+      "p-value가 작을수록 효과 크기가 크다고 해석한다."
+     ]
+    },
+    {
+     "id": "A1b",
+     "label": "(b)",
+     "type": "long",
+     "points": 6,
+     "prompt_en": "A colleague concludes: \"rs-A is in an intron of *KLX1*, so *KLX1* must be the causal gene, and rs-A must act by changing the KLX1 protein.\" Explain why this reasoning may be wrong, describing how a non-coding variant can affect disease risk. Propose what additional genomic information you would collect to identify the target gene of rs-A.",
+     "prompt_ko": "동료가 다음과 같이 결론을 내렸다. \"rs-A는 *KLX1*의 intron에 있으므로 *KLX1*이 원인 유전자이고, rs-A는 KLX1 단백질을 바꿔 작용한다.\" 비암호화 변이가 질병 위험에 영향을 주는 방식을 설명하면서 이 추론이 왜 틀릴 수 있는지 설명하시오. rs-A의 표적 유전자를 찾기 위해 어떤 유전체 정보를 더 모을지 제안하시오.",
+     "model_answer": "**왜 틀릴 수 있나**\n\n1. rs-A는 intron에 있으므로 단백질 서열을 바꾸지 않는다.\n2. 이런 noncoding 변이는 enhancer 같은 조절 요소(regulatory element)에 놓여 유전자 발현을 바꿀 수 있다.\n3. enhancer는 DNA가 고리(chromatin loop)로 접혀 멀리 있는 promoter와 만나 그 유전자를 조절한다.\n4. 따라서 rs-A가 있는 유전자가 아니라 멀리 떨어진 다른 유전자가 표적일 수 있다.\n5. 수업 예가 있다. 비만 관련 SNP는 FTO 안에 있지만 500 kb 떨어진 IRX3/5 promoter와 접촉한다. 눈 색깔 SNP는 HERC2의 intron에 있지만 OCA2의 enhancer로 작동한다.\n6. 또 GWAS는 연관(association)을 찾을 뿐이다. 함께 유전되는 이웃 변이가 실제 원인일 수도 있다.\n\n**더 모을 정보**\n\n| 정보 | 확인하려는 것 |\n|---|---|\n| 질병 관련 세포 종류(예: 췌장 β세포)의 epigenome: DNase I hypersensitivity, enhancer 히스톤 표지 | rs-A가 그 세포에서 열린 조절 요소 안에 있는가 |\n| 3D genome 접촉(3C·Hi-C 계열) | rs-A가 있는 enhancer가 어느 promoter와 물리적으로 접촉하는가 |\n| enhancer 결실 뒤 발현 측정(보강 설명) | 접촉한 유전자의 발현이 실제로 바뀌는가 |\n\n**결론**: 위치만으로 표적 유전자를 정하지 않는다. 세포 종류별 epigenome과 3D 접촉으로 표적을 찾아야 한다.\n\n(W1 p6, p38, p42; W13 p9–10)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "intron 변이는 단백질 서열을 바꾸지 않고 조절 요소(enhancer)로 발현을 바꾼다고 설명"
+      },
+      {
+       "pts": 1.5,
+       "text": "enhancer가 chromatin loop로 먼 유전자를 조절하므로 가장 가까운(포함한) 유전자가 표적이 아닐 수 있다고 설명"
+      },
+      {
+       "pts": 1,
+       "text": "FTO–IRX3/5 또는 HERC2–OCA2 같은 사례, 또는 연관이 인과가 아니라는 점 중 하나"
+      },
+      {
+       "pts": 2,
+       "text": "세포 종류별 epigenome(DNase I·히스톤 표지) 1점 + 3D 접촉(3C·Hi-C) 1점"
+      }
+     ],
+     "mistakes": [
+      "SNP가 들어 있는 유전자가 곧 원인 유전자라고 단정한다(FTO 오해).",
+      "intron 변이는 기능이 없으므로 무시해도 된다고 쓴다.",
+      "epigenome 정보를 세포 종류와 무관하게 아무 세포에서 얻어도 된다고 쓴다."
+     ]
+    },
+    {
+     "id": "A1c",
+     "label": "(c)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "Is the GWAS approach sufficient to reveal all risk variants for type 2 diabetes? Explain using the relationship between allele frequency and effect size, and the hypothesis on which GWAS relies. For a variant with allele frequency 0.1% and a large effect size, which study design would you choose?",
+     "prompt_ko": "GWAS로 제2형 당뇨병의 모든 위험 변이를 찾을 수 있는가? 대립유전자 빈도(allele frequency)와 효과 크기(effect size)의 관계, 그리고 GWAS가 기대는 가설을 써서 설명하시오. 대립유전자 빈도 0.1%이고 효과 크기가 큰 변이라면 어떤 연구 설계를 고르겠는가?",
+     "model_answer": "1. **아니다**. GWAS만으로는 충분하지 않다.\n2. GWAS는 common variant–common disease hypothesis(흔한 변이–흔한 질병 가설)에 기댄다. 흔한 질병이 흔한 변이 여러 개의 작은 효과로 생긴다는 가설이다.\n3. 그래서 GWAS가 잘 찾는 것은 빈도 5% 이상, 효과 크기가 작은(약 1.01–1.5) common variant다.\n4. 빈도 0.5–5%의 low-frequency variant는 high-density GWAS가 필요하다.\n5. 빈도 0.5% 미만이고 효과가 큰 rare variant는 GWAS로 잘 잡히지 않는다.\n6. 빈도 0.1%이고 효과가 큰 변이는 rare variant다. 따라서 **WGS/WES**(전장 유전체·엑솜 시퀀싱) 또는 exome-chip을 많은 사람에게 적용한다.\n7. GWAS는 보통 미리 정한 SNP만 읽는 genotyping array로 한다. 드문 변이는 칩에 없거나 표본에 너무 적어 검출이 어렵다(보강 설명).\n\n(W1 p43)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "충분하지 않다는 결론"
+      },
+      {
+       "pts": 1.5,
+       "text": "common variant–common disease hypothesis를 쓰고 GWAS가 흔한(>5%) 작은 효과 변이를 찾는다고 설명"
+      },
+      {
+       "pts": 1,
+       "text": "rare(<0.5%)·large effect 변이는 GWAS로 놓친다고 설명"
+      },
+      {
+       "pts": 1.5,
+       "text": "0.1% 변이에 WGS/WES(또는 exome-chip)를 고름"
+      }
+     ],
+     "mistakes": [
+      "표본 수만 늘리면 GWAS로 모든 드문 변이를 찾을 수 있다고 쓴다.",
+      "효과가 큰 변이일수록 흔하다고 생각한다.",
+      "WES로 noncoding rare variant까지 모두 찾을 수 있다고 쓴다."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A2",
+   "title": "Illumina SBS와 출력량 계산",
+   "topic": "c4 · Week 4 NGS",
+   "points": 20,
+   "suggested_min": 27,
+   "intro_en": "A core facility runs a short-read sequencer in PE150 mode. One run produces a total output of 2.4 Tb. Assume the human genome size is 3 Gb and ignore data loss from filtering.",
+   "intro_ko": "한 시설이 short-read 시퀀서를 PE150 모드로 돌린다. run 하나의 총 출력은 2.4 Tb다. 사람 게놈 크기는 3 Gb로 두고, 필터링에 따른 데이터 손실은 무시한다.",
+   "parts": [
+    {
+     "id": "A2a",
+     "label": "(a)",
+     "type": "short",
+     "points": 9,
+     "prompt_en": "Show each step with units. (i) How many human genomes at 30X coverage can be sequenced in one run? (ii) How many fragments (read pairs) and how many individual reads are produced? (iii) How many fragments are needed for one 30X human genome?",
+     "prompt_ko": "단계마다 식과 단위를 쓰시오. (i) run 하나로 30X 사람 게놈을 몇 개 시퀀싱할 수 있는가? (ii) fragment(read pair)는 몇 개, 낱개 read는 몇 개 나오는가? (iii) 30X 사람 게놈 하나에 fragment가 몇 개 필요한가?",
+     "model_answer": "**(i) 30X 게놈 수**\n\n1. 게놈 하나에 필요한 양은 $3\\ \\text{Gb}\\times30=90\\ \\text{Gb}$다.\n2. 출력은 $2.4\\ \\text{Tb}=2{,}400\\ \\text{Gb}$다.\n3. $2{,}400\\div90\\approx26.7$이다.\n4. 30X를 다 채우는 게놈은 **26개**다. 검산: $26\\times90=2{,}340\\le2{,}400$, $27\\times90=2{,}430>2{,}400$.\n\n**(ii) fragment와 read 수**\n\n1. PE150은 fragment 하나의 양 끝을 150 bases씩 읽는다. fragment 하나는 $2\\times150=300$ bases다.\n2. fragment 수는 $2.4\\times10^{12}\\div300=8\\times10^{9}$ fragments(80억)다.\n3. fragment 하나가 read 두 개이므로 read 수는 $1.6\\times10^{10}$ reads(160억)다.\n\n**(iii) 30X 게놈 하나의 fragment 수**\n\n1. $90\\times10^{9}\\ \\text{bases}\\div300=3\\times10^{8}$ fragments(3억, read로는 6억)다.\n2. 검산: $8\\times10^{9}\\div3\\times10^{8}\\approx26.7$이다. (i)과 같다.\n\n(W4 p31, p44)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "(i) 게놈당 90 Gb 계산"
+      },
+      {
+       "pts": 1.5,
+       "text": "(i) 26개(26.7을 내림, 26.7도 인정)"
+      },
+      {
+       "pts": 1,
+       "text": "(ii) fragment당 300 bases"
+      },
+      {
+       "pts": 1.5,
+       "text": "(ii) fragment $8\\times10^9$"
+      },
+      {
+       "pts": 1.5,
+       "text": "(ii) read $1.6\\times10^{10}$, fragment와 read를 구분"
+      },
+      {
+       "pts": 2,
+       "text": "(iii) $3\\times10^8$ fragments, 단위 포함"
+      }
+     ],
+     "mistakes": [
+      "2.4 Tb를 150으로만 나눈 값을 fragment 수로 쓴다(read와 fragment 혼동).",
+      "Tb를 저장 용량(테라바이트)으로 생각한다.",
+      "30X를 곱하지 않고 2.4 Tb를 3 Gb로만 나눠 800개라고 쓴다.",
+      "26.7을 반올림해 27개라고 쓴다."
+     ]
+    },
+    {
+     "id": "A2b",
+     "label": "(b)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "Illumina sequencing-by-synthesis (SBS) modifies the principle of Sanger sequencing. Explain (1) which component of Sanger sequencing is replaced and how, (2) the two cleavable parts of the nucleotide used, and (3) the four steps of one SBS cycle. Why is exactly one base added per cycle, even in a homopolymer region?",
+     "prompt_ko": "Illumina sequencing-by-synthesis(SBS)는 Sanger sequencing의 원리를 바꾼 것이다. (1) Sanger의 어느 요소를 무엇으로 바꾸었는지, (2) 쓰는 nucleotide에서 잘라 낼 수 있는 두 부분, (3) SBS 한 cycle의 네 단계를 설명하시오. 같은 염기가 연속된 homopolymer 구간에서도 한 cycle에 정확히 한 염기만 붙는 이유는 무엇인가?",
+     "model_answer": "**(1) 바꾼 요소**\n\n1. 합성하면서 읽는다는 Sanger의 원리는 그대로 둔다.\n2. 영구 종결자인 ddNTP를 nucleotide reversible terminator(NRT, 되돌릴 수 있는 종결자)로 바꾼다.\n3. ddNTP가 들어가면 합성이 영구히 멈춘다. NRT가 들어가면 합성이 일시적으로 멈춘다.\n4. 그래서 전기영동으로 길이를 나눌 필요가 없다.\n\n**(2) 잘라 낼 수 있는 두 부분**\n\n1. 3′-OH를 막는 종결기(3′-O-R)다. 예: allyl기는 Pd 촉매로 제거한다.\n2. 염기에 링커로 붙은 형광 색소(dye)다. 네 염기는 서로 다른 색을 낸다(four-color).\n\n**(3) 한 cycle의 네 단계**\n\n1. 주형에 상보적인 형광 NRT 하나가 붙는다.\n2. 종결기 때문에 다음 염기는 붙지 못하고 합성이 멈춘다.\n3. 광학 검출기로 형광 색을 읽어 염기를 판정한다(base call).\n4. 종결기와 형광을 잘라 내고 씻는다. 다시 1단계로 간다.\n\n**한 염기만 붙는 이유**: 3′-OH가 막혀 있어 다음 nucleotide가 이어질 수 없다. 그래서 AAAA 같은 homopolymer에서도 cycle마다 한 염기씩 읽는다. 그 결과 cycle 수가 read 길이가 된다(150 cycle이면 150 bases).\n\n(W4 p24–27)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "ddNTP(영구 종결)를 reversible terminator(일시 종결)로 바꾼다고 설명"
+      },
+      {
+       "pts": 1.5,
+       "text": "두 부분: 3′ 종결기와 형광 색소"
+      },
+      {
+       "pts": 2,
+       "text": "cycle 네 단계(붙기, 정지, 촬영, 제거)를 순서대로"
+      },
+      {
+       "pts": 1.5,
+       "text": "3′-OH가 막혀 한 염기만 붙고 homopolymer에서도 한 염기씩 읽는다고 설명"
+      }
+     ],
+     "mistakes": [
+      "NRT의 종결이 ddNTP처럼 영구적이라고 쓴다.",
+      "형광만 잘라 내고 3′ 종결기는 그대로 둔다고 쓴다.",
+      "SBS도 Sanger처럼 전기영동으로 길이를 나눈다고 쓴다."
+     ]
+    },
+    {
+     "id": "A2c",
+     "label": "(c)",
+     "type": "long",
+     "points": 4,
+     "prompt_en": "The fluorescence from a single incorporated NRT molecule is too weak for the optical detector. Explain how Illumina solves this problem, and what the \"basic unit\" of sequencing on the flow cell is.",
+     "prompt_ko": "NRT 분자 하나에서 나오는 형광은 광학 검출기가 읽기에 너무 약하다. Illumina는 이 문제를 어떻게 해결하는지, 그리고 flow cell 위에서 시퀀싱의 \"기본 단위\"가 무엇인지 설명하시오.",
+     "model_answer": "1. 각 주형 분자를 flow cell 표면에 고정한다.\n2. 그 자리에서 bridge amplification으로 최대 약 1000개의 동일한 복사본을 만든다(clonal amplification).\n3. 이 복사본 묶음이 **cluster**이고, cluster 하나가 시퀀싱의 기본 단위다.\n4. 한 cycle에 cluster 안의 복사본들이 모두 같은 염기를 붙인다.\n5. 같은 색의 형광이 겹쳐 검출기가 읽을 만큼 밝아진다.\n6. 증폭하는 것은 형광 자체가 아니라 주형 DNA의 수다.\n\n(W4 p32–34)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "bridge amplification으로 같은 주형을 약 1000개 복제한다고 씀"
+      },
+      {
+       "pts": 1,
+       "text": "기본 단위가 cluster라고 씀"
+      },
+      {
+       "pts": 1.5,
+       "text": "복사본들이 같은 cycle에 같은 염기를 붙여 신호가 합쳐진다고 설명"
+      }
+     ],
+     "mistakes": [
+      "형광 색소 자체를 화학적으로 증폭한다고 쓴다.",
+      "cluster 안 복사본들이 서로 다른 주형에서 나왔다고 쓴다.",
+      "기본 단위를 read 하나 또는 flow cell lane이라고 쓴다."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A3",
+   "title": "FASTQ 품질 문자와 SAM FLAG",
+   "topic": "c5 · Week 5 파일 형식",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "The following FASTQ record was produced by bcl2fastq (Phred+33 encoding).\n\n> `@NB551:42:HXYZ:1:1101:5021:1033 1:N:0:ACGTAC`\n> `GATTACAGGC`\n> `+`\n> `IIFA:F0+II`\n\nUseful ASCII values: `+` = 43, `0` = 48, `:` = 58, `A` = 65, `F` = 70, `I` = 73.",
+   "intro_ko": "다음 FASTQ 레코드는 bcl2fastq로 만들었다(Phred+33 인코딩).\n\n> `@NB551:42:HXYZ:1:1101:5021:1033 1:N:0:ACGTAC`\n> `GATTACAGGC`\n> `+`\n> `IIFA:F0+II`\n\n참고 ASCII 값: `+` = 43, `0` = 48, `:` = 58, `A` = 65, `F` = 70, `I` = 73.",
+   "parts": [
+    {
+     "id": "A3a",
+     "label": "(a)",
+     "type": "short",
+     "points": 7,
+     "prompt_en": "(i) Give the Phred quality score Q and the base-calling error probability P for the quality characters `F`, `:` and `+`. (ii) List the positions (1–10) of the read whose error probability is greater than 1%, and give their bases. (iii) What is the probability that base 8 was called correctly?",
+     "prompt_ko": "(i) 품질 문자 `F`, `:`, `+`의 Phred 품질 점수 Q와 base-calling 오류 확률 P를 구하시오. (ii) 오류 확률이 1%보다 큰 위치(1–10)와 그 염기를 쓰시오. (iii) 8번 염기를 맞게 읽었을 확률은 얼마인가?",
+     "model_answer": "**규칙**: Phred+33이므로 $Q=\\text{ASCII}-33$이다. $P=10^{-Q/10}$이다.\n\n**(i)**\n\n| 문자 | ASCII | Q | P |\n|---|---|---|---|\n| `F` | 70 | 37 | $10^{-3.7}\\approx2.0\\times10^{-4}$ |\n| `:` | 58 | 25 | $10^{-2.5}\\approx3.2\\times10^{-3}$ |\n| `+` | 43 | 10 | $10^{-1}=0.1$ |\n\n**(ii)**\n\n1. $P>0.01$이면 $Q<20$이다.\n2. 품질 문자의 Q는 차례로 40, 40, 37, 32, 25, 37, 15, 10, 40, 40이다.\n3. Q가 20보다 작은 곳은 **7번(A, Q15, $P\\approx0.032$)**과 **8번(G, Q10, $P=0.1$)**이다.\n\n**(iii)** 8번은 Q10이므로 오류 확률이 0.1이다. 맞게 읽었을 확률은 $1-0.1=0.9$(90%)다.\n\n(W5 p27–29)",
+     "rubric": [
+      {
+       "pts": 3,
+       "text": "(i) 세 문자의 Q와 P(문자당 Q 0.5점 + P 0.5점)"
+      },
+      {
+       "pts": 2.5,
+       "text": "(ii) 7번(A)·8번(G)을 찾고 염기를 맞게 씀(위치당 1점, 염기 0.5점)"
+      },
+      {
+       "pts": 1.5,
+       "text": "(iii) 0.9"
+      }
+     ],
+     "mistakes": [
+      "ASCII 값을 그대로 Q로 쓴다(33을 빼지 않음).",
+      "Phred+64로 계산한다.",
+      "Q10을 오류 확률 10%가 아니라 1%로 바꾼다.",
+      "품질 문자와 염기 위치를 한 칸 밀려 짝짓는다."
+     ]
+    },
+    {
+     "id": "A3b",
+     "label": "(b)",
+     "type": "short",
+     "points": 8,
+     "prompt_en": "(i) Decompose SAM FLAG 177 and FLAG 2195 into their bits and state what each record means. Is the read with FLAG 177 in a proper pair? (ii) Give the FLAG for a paired-end read that is the last segment in the template, is itself mapped to the reverse strand, and whose mate is unmapped.",
+     "prompt_ko": "(i) SAM FLAG 177과 FLAG 2195를 비트로 분해하고 각 레코드가 무엇을 뜻하는지 쓰시오. FLAG 177인 read는 proper pair인가? (ii) paired-end이고, template의 마지막 segment(read 2)이며, 자신은 reverse strand에 mapping되었고, mate는 mapping되지 않은 read의 FLAG를 구하시오.",
+     "model_answer": "**분해법**: FLAG에서 넘지 않는 가장 큰 비트 값(2048, 1024, …, 1)을 차례로 뺀다. 뺀 값들이 켜진 비트다.\n\n**(i) FLAG 177**\n\n1. $177-128=49$, $49-32=17$, $17-16=1$, $1-1=0$이다.\n2. $177=128+32+16+1$이다.\n3. paired-end(1), 이 read가 reverse strand(16), mate도 reverse strand(32), read 2(128)다.\n4. 2(proper pair) 비트가 꺼져 있으므로 **proper pair가 아니다**. 두 read가 모두 reverse strand라 마주 보는 방향이 아니다(보강 설명).\n\n**(i) FLAG 2195**\n\n1. $2195-2048=147$, $147-128=19$, $19-16=3$, $3-2=1$, $1-1=0$이다.\n2. $2195=2048+128+16+2+1$이다.\n3. paired-end(1), proper pair(2), 이 read가 reverse strand(16), read 2(128)다.\n4. 2048이 켜져 있으므로 supplementary alignment(보조 정렬) 레코드다. 나머지 비트는 FLAG 147과 같다.\n\n**(ii)**\n\n| 조건 | 비트 |\n|---|---|\n| paired-end | 1 |\n| mate unmapped | 8 |\n| 이 read가 reverse strand | 16 |\n| last segment (read 2) | 128 |\n\n합은 $1+8+16+128=$ **153**이다.\n\n(W5 p34–35)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "177 = 128+32+16+1 분해와 의미"
+      },
+      {
+       "pts": 1,
+       "text": "177이 proper pair가 아님(2 비트 없음)"
+      },
+      {
+       "pts": 2.5,
+       "text": "2195 = 2048+128+16+2+1 분해와 supplementary 의미"
+      },
+      {
+       "pts": 2.5,
+       "text": "(ii) 153, 비트 구성 포함"
+      }
+     ],
+     "mistakes": [
+      "32(mate reverse)와 16(this read reverse)을 바꿔 해석한다.",
+      "64와 128을 바꿔 128을 read 1로 읽는다.",
+      "mate unmapped를 4(segment unmapped)로 쓴다.",
+      "2048을 secondary alignment(256)와 혼동한다."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A4",
+   "title": "RNA 품질과 mRNA 농축 방법 선택",
+   "topic": "c7 · Week 7 RNA-seq",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "",
+   "intro_ko": "",
+   "parts": [
+    {
+     "id": "A4a",
+     "label": "(a)",
+     "type": "short",
+     "points": 6,
+     "prompt_en": "For each RNA-seq project below, choose poly(A) enrichment or rRNA depletion and give one reason.\n(i) Human iPSC total RNA, RIN 9.6; goal: differential expression of protein-coding genes on a limited budget.\n(ii) *E. coli* cultures; goal: whole transcriptome.\n(iii) Formalin-fixed paraffin-embedded (FFPE) tumor blocks, RIN 3.5.\n(iv) Human cell line, RIN 9.4; goal: quantify replication-dependent histone mRNAs and enhancer RNAs (eRNAs).",
+     "prompt_ko": "아래 RNA-seq 프로젝트마다 poly(A) enrichment와 rRNA depletion 중 하나를 고르고 이유를 하나 쓰시오.\n(i) 사람 iPSC total RNA, RIN 9.6. 목표: 한정된 예산으로 단백질 암호화 유전자의 발현 차이 분석.\n(ii) *E. coli* 배양액. 목표: 전체 전사체.\n(iii) 포르말린 고정 파라핀 포매(FFPE) 종양 시료, RIN 3.5.\n(iv) 사람 세포주, RIN 9.4. 목표: replication-dependent histone mRNA와 enhancer RNA(eRNA) 정량.",
+     "model_answer": "| 프로젝트 | 선택 | 이유 |\n|---|---|---|\n| (i) iPSC, RIN 9.6 | **poly(A) enrichment** | RNA가 온전하고 목표가 coding 유전자다. oligo-dT bead는 쓰기 쉽고 싸다. |\n| (ii) *E. coli* | **rRNA depletion** | 원핵생물 전사물에는 poly(A) 꼬리가 없어 oligo-dT로 잡을 수 없다. |\n| (iii) FFPE, RIN 3.5 | **rRNA depletion** | 부분 분해된 RNA다. poly(A) enrichment는 poly(A) 꼬리가 온전한 고품질 RNA가 필요하다. |\n| (iv) histone mRNA, eRNA | **rRNA depletion** | 복제 의존성 histone mRNA와 eRNA는 poly(A) 꼬리가 없어 poly(A) enrichment로 빠진다. |\n\nrRNA는 total RNA의 95–98%이므로 둘 중 하나는 반드시 한다.\n\n(W7 p25–29, p35)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "(i) poly(A)와 이유"
+      },
+      {
+       "pts": 1.5,
+       "text": "(ii) rRNA depletion과 poly(A) 없음"
+      },
+      {
+       "pts": 1.5,
+       "text": "(iii) rRNA depletion과 분해 RNA"
+      },
+      {
+       "pts": 1.5,
+       "text": "(iv) rRNA depletion과 poly(A) 없는 전사물"
+      }
+     ],
+     "mistakes": [
+      "진핵세포 RNA이면 목적과 상관없이 항상 poly(A) enrichment를 고른다.",
+      "모든 단백질 암호화 mRNA에 poly(A) 꼬리가 있다고 생각한다.",
+      "RIN이 낮아도 poly(A) enrichment가 3′ 쪽만 잡으니 괜찮다고 쓴다."
+     ]
+    },
+    {
+     "id": "A4b",
+     "label": "(b)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "On a Bioanalyzer trace of intact mammalian total RNA, the 28S and 18S rRNAs are present at a 1:1 molecule ratio, yet the 28S peak is about 2.7 times stronger than the 18S peak. Explain this using their lengths (28S = 5070 nt, 18S = 1869 nt). What does RIN measure, and why does the 28S peak decrease first when RNA degrades?",
+     "prompt_ko": "온전한 포유류 total RNA의 Bioanalyzer 그래프에서 28S와 18S rRNA는 분자 수가 1:1인데 28S 봉우리가 18S보다 약 2.7배 강하다. 두 rRNA의 길이(28S = 5070 nt, 18S = 1869 nt)로 설명하시오. RIN은 무엇을 재는지, RNA가 분해될 때 왜 28S 봉우리가 먼저 낮아지는지 쓰시오.",
+     "model_answer": "1. 형광 세기는 분자 수와 길이에 함께 비례한다(보강 설명).\n2. 분자 수가 1:1이면 세기 비는 길이 비와 같다.\n3. $5070\\div1869\\approx2.7$이다. 그래서 28S 봉우리가 약 2.7배 강하다.\n4. RIN(RNA integrity number)은 total RNA의 온전성(integrity) 지표다. 28S/18S 비율에 비례한다. 1(완전 분해)부터 10(온전)까지다(보강 설명).\n5. 28S 분자가 더 길어서 잘릴(shear) 가능성이 더 크다.\n6. 그래서 RNA가 분해되면 28S 봉우리가 먼저 낮아지고, 짧은 조각이 왼쪽에 퍼진다. 그 결과 RIN이 낮아진다.\n\n(W7 p20–21)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "세기 비가 길이 비와 같아 5070/1869 ≈ 2.7임을 보임"
+      },
+      {
+       "pts": 1.5,
+       "text": "RIN이 28S/18S 비율에 기반한 RNA 온전성 지표라고 씀"
+      },
+      {
+       "pts": 1.5,
+       "text": "28S가 길어 잘릴 확률이 커 먼저 줄어든다고 설명"
+      }
+     ],
+     "mistakes": [
+      "28S 분자가 18S보다 2.7배 많다고 해석한다.",
+      "RIN이 RNA 농도(양)를 나타낸다고 쓴다.",
+      "짧은 18S가 먼저 분해된다고 쓴다."
+     ]
+    },
+    {
+     "id": "A4c",
+     "label": "(c)",
+     "type": "long",
+     "points": 4,
+     "prompt_en": "A plant biologist obtains RIN 8.2 for spinach root RNA and RIN 6.5 for spinach leaf RNA, and plans to discard the leaf sample as \"degraded\" using the mammalian guideline (RIN ≥ 8). Can the same guideline be applied? Explain based on rRNA composition, and say what you would check instead.",
+     "prompt_ko": "식물학자가 시금치 뿌리 RNA에서 RIN 8.2, 잎 RNA에서 RIN 6.5를 얻었다. 포유류 기준(RIN 8 이상)에 따라 잎 시료를 \"분해됨\"으로 보고 버리려 한다. 같은 기준을 적용할 수 있는가? rRNA 구성으로 설명하고, 대신 무엇을 확인할지 쓰시오.",
+     "model_answer": "1. **그대로 적용할 수 없다**.\n2. 대부분의 진핵생물에서 small subunit에는 18S rRNA가 있다.\n3. large subunit의 큰 rRNA는 포유류에서 28S이고 식물에서는 25S다.\n4. RIN 기준은 포유류의 28S/18S 패턴에 맞춘 것이다. 그래서 rRNA 구성이 다른 종에 같은 숫자 기준을 쓰기 어렵다.\n5. 잎 RNA에는 18S 앞쪽에 작은 봉우리가 여러 개 더 나올 수 있다. 슬라이드의 해바라기 잎 그래프(RIN 6.6)가 그 예다. 이 봉우리는 엽록체(chloroplast) rRNA다(보강 설명). 이 봉우리 때문에 RNA가 온전해도 RIN이 낮게 나올 수 있다.\n6. 대신 18S와 25S 봉우리가 뚜렷한지, 짧은 조각이 낮은 분자량 쪽에 퍼져 있는지 그래프 모양을 직접 본다.\n\n(W7 p22)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "같은 기준을 그대로 쓸 수 없다는 결론"
+      },
+      {
+       "pts": 1.5,
+       "text": "식물은 28S 대신 25S를 가진다는 rRNA 구성 차이"
+      },
+      {
+       "pts": 0.5,
+       "text": "잎의 추가 봉우리(엽록체 rRNA)가 RIN을 낮출 수 있음"
+      },
+      {
+       "pts": 1,
+       "text": "18S·25S 봉우리와 분해 산물 분포를 직접 확인한다고 씀"
+      }
+     ],
+     "mistakes": [
+      "RIN 6.6이면 종과 상관없이 분해된 시료라고 판단한다.",
+      "식물에도 28S rRNA가 있다고 쓴다.",
+      "이 질문을 rRNA depletion 방법 선택 문제로 잘못 읽는다."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A5",
+   "title": "ChIP-seq 실험 단계와 FRiP",
+   "topic": "c10·c11 · Week 11–12 ChIP-seq",
+   "points": 20,
+   "suggested_min": 28,
+   "intro_en": "A lab wants to map the genome-wide binding sites of a newly identified transcription factor, TFX, in mouse heart tissue by ChIP-seq. In the same project, they also profile the histone mark H3K4me3.",
+   "intro_ko": "한 연구실이 새로 찾은 전사인자 TFX의 유전체 전체 결합 위치를 생쥐 심장 조직에서 ChIP-seq으로 지도화하려 한다. 같은 프로젝트에서 히스톤 표지 H3K4me3도 함께 프로파일링한다.",
+   "parts": [
+    {
+     "id": "A5a",
+     "label": "(a)",
+     "type": "long",
+     "points": 8,
+     "prompt_en": "List the main experimental steps of ChIP-seq in order. Then explain (1) why the crosslinking time should differ between the TFX ChIP and the H3K4me3 ChIP (give typical times at 1% formaldehyde) and what happens if chromatin is over-crosslinked, and (2) why chromatin must be fragmented to a specific size range.",
+     "prompt_ko": "ChIP-seq의 주요 실험 단계를 순서대로 쓰시오. 그리고 (1) TFX ChIP과 H3K4me3 ChIP의 가교(crosslinking) 시간을 왜 다르게 해야 하는지(1% formaldehyde 기준 대표 시간 포함), 과도하게 가교하면 어떻게 되는지, (2) 염색질을 왜 특정 크기 범위로 조각내야 하는지 설명하시오.",
+     "model_answer": "**단계**\n\n1. Crosslinking(가교): formaldehyde로 단백질–DNA를 공유결합으로 고정한다.\n2. Cell lysis와 chromatin fragmentation: sonication 또는 MNase로 염색질을 자른다.\n3. Immunoprecipitation(면역침강): 항체–bead로 표적 단백질과 붙은 DNA를 잡는다.\n4. Washing: 비특이적으로 붙은 DNA와 단백질을 씻어 낸다.\n5. Reverse crosslinking, 단백질 분해, DNA 정제를 한다.\n6. Library preparation(end-repair, A-tailing, adapter ligation, PCR)을 하고 시퀀싱한다.\n\n**(1) 가교 시간**\n\n1. TF와 cofactor는 히스톤보다 DNA에 느슨하게 붙는다.\n2. 그래서 sonication 중에 떨어져 나가기 쉽다.\n3. TFX ChIP은 1% formaldehyde로 **20–30분**, H3K4me3 같은 histone ChIP은 **8–10분** 고정한다.\n4. 과도한 가교(over-crosslinking)는 염색질 조각내기 효율을 떨어뜨린다. 단백질끼리 묶여 항체 인식 부위도 가릴 수 있다.\n\n**(2) 조각 크기**\n\n1. 최적 크기는 200 bp – 1 kb다. 히스톤 표지는 nucleosome 수준으로 자른다.\n2. 알맞게 자르면 background noise가 줄어든다.\n3. 시퀀싱 라이브러리 제작 효율도 오른다.\n\n(W11 p13, p16–19, p27)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "단계 순서(가교, 조각내기, IP, 세척, 가교 해제·정제, 라이브러리) — 순서 오류 하나당 0.5점 감점"
+      },
+      {
+       "pts": 2,
+       "text": "TF가 느슨하게 결합해 떨어지기 쉬우므로 더 오래 고정한다고 설명"
+      },
+      {
+       "pts": 1,
+       "text": "TF 20–30분, histone 8–10분"
+      },
+      {
+       "pts": 1,
+       "text": "over-crosslinking이 조각내기 효율을 떨어뜨린다(또는 epitope을 가린다)"
+      },
+      {
+       "pts": 2,
+       "text": "200 bp–1 kb, background noise 감소 1점 + 라이브러리 효율 1점"
+      }
+     ],
+     "mistakes": [
+      "히스톤 ChIP을 TF ChIP보다 더 오래 고정해야 한다고 쓴다.",
+      "가교는 오래 할수록 항상 좋다고 쓴다.",
+      "조각이 클수록 신호가 많아져 좋다고 쓴다.",
+      "IP 전에 가교를 푼다고 순서를 바꾼다."
+     ]
+    },
+    {
+     "id": "A5b",
+     "label": "(b)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "No ChIP-grade antibody against TFX is commercially available. (1) Which experimental step is most critical for ChIP-seq data quality, and why? (2) What criteria would you use to choose among candidate antibodies, and what is the solution if none works? (3) Design the optimization experiments you would run before sequencing, in a table of condition | expected result | what it tests.",
+     "prompt_ko": "TFX에 대한 ChIP grade 항체는 시판되지 않는다. (1) ChIP-seq 데이터 품질에 가장 결정적인 실험 단계는 무엇이고 왜 그런가? (2) 후보 항체 가운데 무엇을 기준으로 고르겠는가? 모두 실패하면 해결책은 무엇인가? (3) 시퀀싱 전에 할 최적화 실험을 조건 | 기대 결과 | 확인하려는 것 표로 설계하시오.",
+     "model_answer": "**(1)** **Immunoprecipitation**, 특히 항체다. ChIP은 항체가 표적을 특이적으로 잡는 것에 전적으로 의존한다. 같은 표적도 항체 제품에 따라 결과가 크게 달라진다.\n\n**(2) 항체 고르기**\n\n1. IP, IHC, ICC에서 작동한 항체를 고른다. 이 방법들은 ChIP처럼 접힌(native) 단백질을 인식한다.\n2. Western blot에서만 되는 항체는 변성된 단백질만 인식할 수 있다.\n3. polyclonal 항체는 여러 epitope을 인식해 ChIP에서 작동할 확률이 높다. 대신 batch 간 차이가 크다.\n4. 모두 실패하면 TFX에 **FLAG-tag**를 붙여 발현시키고 anti-FLAG 항체로 ChIP한다.\n\n**(3) 최적화 실험**\n\n| 조건 | 기대 결과 | 확인하려는 것 |\n|---|---|---|\n| ChIP-qPCR: 알려진 positive control locus와 negative control locus | positive에서만 농축된다 | 항체가 실제 결합 자리를 잡는가 |\n| 항체 농도를 여러 단계로 바꿈 | 어떤 농도에서 signal-to-background가 가장 높다 | 최적 항체 농도 |\n| 마지막 세척의 염 농도를 250–500 mM로 바꿈 | 신호는 유지되고 배경은 줄어드는 조건이 있다 | 친화력에 맞는 세척 stringency |\n| IP 산물(bead를 loading buffer에 끓임)의 Western blot | TFX(또는 FLAG-TFX) 띠가 보인다 | 항체가 표적 단백질을 끌어내리는가 |\n\n(W11 p21–24)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "(1) IP·항체가 가장 결정적이고 그 이유"
+      },
+      {
+       "pts": 2,
+       "text": "(2) IP/IHC/ICC 검증 항체 1점 + polyclonal/monoclonal 특성 0.5점 + FLAG-tag 0.5점"
+      },
+      {
+       "pts": 3.5,
+       "text": "(3) 네 최적화 실험(ChIP-qPCR 대조, 항체 농도, 세척 조건, Western blot)을 표로 — 실험당 약 0.9점, 기대 결과와 목적이 있어야 만점"
+      }
+     ],
+     "mistakes": [
+      "Western blot에서 잘 되는 항체면 ChIP에서도 된다고 쓴다.",
+      "항체를 많이 넣을수록 신호가 좋아진다고 쓴다.",
+      "세척은 무조건 세게 할수록 좋다고 쓴다.",
+      "washing 조건이 항체보다 더 결정적이라고 쓴다."
+     ]
+    },
+    {
+     "id": "A5c",
+     "label": "(c)",
+     "type": "short",
+     "points": 5,
+     "prompt_en": "Two TFX ChIP-seq replicates gave the following after peak calling. Replicate 1: 25,000,000 reads in the analysis, 750,000 of them in peaks. Replicate 2: 18,000,000 reads in the analysis, 3,600,000 of them in peaks. Calculate the FRiP of each replicate and state which one shows better ChIP efficiency. A student says \"the background noise of replicate 2 is exactly 80%.\" Evaluate this statement.",
+     "prompt_ko": "TFX ChIP-seq 반복 실험 두 개에서 peak calling 뒤 다음 결과를 얻었다. Replicate 1: 분석에 포함한 read 25,000,000개 중 750,000개가 peak 안. Replicate 2: 분석에 포함한 read 18,000,000개 중 3,600,000개가 peak 안. 각 반복의 FRiP를 계산하고 어느 쪽의 ChIP 효율이 더 좋은지 쓰시오. 한 학생이 \"replicate 2의 background noise는 정확히 80%다\"라고 했다. 이 말을 평가하시오.",
+     "model_answer": "$$\\text{FRiP}=\\frac{\\text{peak 안의 read 수}}{\\text{분석에 포함한 전체 read 수}}$$\n\n1. Replicate 1: $750{,}000\\div25{,}000{,}000=0.03$(3%)이다.\n2. Replicate 2: $3{,}600{,}000\\div18{,}000{,}000=0.20$(20%)이다.\n3. FRiP는 ChIP 효율의 지표다. **Replicate 2**의 효율이 더 좋다. 전체 read 수가 적어도 peak 안 비율이 높다.\n4. 학생의 말은 틀렸다. FRiP는 어디를 peak로 정했는지에 따라 달라진다. 그래서 $1-\\text{FRiP}=0.8$을 정확한 잡음 비율로 해석하지 않는다.\n5. FRiP는 peak를 부른 뒤에 계산하는 값이다.\n\n(W12 p3–5, 필기 W12)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "rep1 0.03"
+      },
+      {
+       "pts": 1.5,
+       "text": "rep2 0.20"
+      },
+      {
+       "pts": 0.5,
+       "text": "rep2가 더 좋다"
+      },
+      {
+       "pts": 1.5,
+       "text": "1 − FRiP가 peak 정의에 의존해 정확한 잡음 비율이 아니라고 평가"
+      }
+     ],
+     "mistakes": [
+      "peak 안 read 수가 많은 쪽(절대 수)으로 품질을 판단한다.",
+      "FRiP를 peak 수 ÷ read 수로 계산한다.",
+      "1 − FRiP를 정확한 배경 잡음 비율로 쓴다."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A6",
+   "title": "3C 실험 단계와 대조군",
+   "topic": "c12 · Week 13 3D genome·3C",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "A researcher suspects that an enhancer E located 400 kb from gene P activates P in a hematopoietic cell line. She uses 3C with locus-specific primers on E and P. As a comparison, she also tests region N, which is located at a similar linear distance from E but is not expected to interact with E.",
+   "intro_ko": "한 연구자가 조혈 세포주에서 유전자 P로부터 400 kb 떨어진 enhancer E가 P를 활성화한다고 의심한다. E와 P에 locus-specific primer를 놓고 3C를 한다. 비교를 위해 E에서 서열상 비슷한 거리에 있지만 E와 상호작용하지 않을 것으로 보이는 구간 N도 함께 조사한다.",
+   "parts": [
+    {
+     "id": "A6a",
+     "label": "(a)",
+     "type": "short",
+     "points": 4,
+     "prompt_en": "List the four major steps of 3C in order with the purpose of each. Why is the ligation performed at a very low DNA concentration?",
+     "prompt_ko": "3C의 네 주요 단계를 순서대로 쓰고 각 단계의 목적을 쓰시오. 연결(ligation)을 왜 아주 낮은 DNA 농도에서 하는가?",
+     "model_answer": "| 단계 | 하는 일 | 목적 |\n|---|---|---|\n| 1. Crosslinking | formaldehyde로 가까이 있는 DNA–단백질, 단백질–단백질을 묶는다 | 핵 안에서 가까이 있던 구간의 관계를 보존한다 |\n| 2. Restriction digestion | 제한효소(예: EcoRI)로 DNA를 자른다 | 이어 붙일 DNA 끝을 만든다 |\n| 3. Proximity ligation | 아주 묽은 조건에서 DNA ligase로 끝을 잇는다 | 가교로 묶인 조각끼리 새 E–P 접합부를 만든다 |\n| 4. PCR detection | 가교를 풀고 locus-specific primer로 정량 PCR을 한다 | 접합부가 얼마나 있는지 잰다 |\n\n다른 답 인정: 슬라이드(p30)처럼 핵 분리, 가교, 절단과 묽은 조건의 연결, PCR 정량의 네 단계로 세어도 된다. 순서는 같다.\n\n**낮은 농도의 이유**: 서로 다른 복합체의 조각이 우연히 부딪혀 붙는 무작위 연결(random ligation)을 줄인다. 그러면 같은 가교 복합체 안의 조각끼리 연결이 주로 남는다.\n\n(W13 p23, p30)",
+     "rubric": [
+      {
+       "pts": 2.5,
+       "text": "네 단계 순서와 목적(단계당 약 0.6점)"
+      },
+      {
+       "pts": 1.5,
+       "text": "낮은 농도가 무작위 조각 간 연결을 줄인다고 설명"
+      }
+     ],
+     "mistakes": [
+      "ligation을 digestion보다 먼저 한다고 쓴다.",
+      "낮은 농도가 ligase 효율을 높이려는 것이라고 쓴다.",
+      "PCR 전에 가교를 풀 필요가 없다고 쓴다."
+     ]
+    },
+    {
+     "id": "A6b",
+     "label": "(b)",
+     "type": "long",
+     "points": 6,
+     "prompt_en": "A reviewer argues that the E–P PCR product could come from random ligation of free DNA, from PCR contamination, or from differences in primer efficiency rather than from proximity ligation. Design control experiments that address each concern, in a table of condition | expected result | what it tests.",
+     "prompt_ko": "심사자가 E–P PCR 산물이 근접 연결이 아니라 자유 DNA의 무작위 연결, PCR 오염, 또는 primer 효율 차이에서 나왔을 수 있다고 지적한다. 각 우려를 다루는 대조 실험을 조건 | 기대 결과 | 확인하려는 것 표로 설계하시오.",
+     "model_answer": "| 조건 | 기대 결과 | 확인하려는 것 |\n|---|---|---|\n| No-ligase: 가교 O, ligase X | E–P 산물이 없다 | 산물이 연결(ligation)에 의존하는가 |\n| No-crosslinking: 가교 X(0% formaldehyde), ligase O | 정상 3C보다 신호가 크게 준다 | 핵 안의 근접 관계를 고정해야 생기는 신호인가 |\n| 정제 DNA(핵 없음)를 자르고 묽게 ligase 처리 | 산물이 거의 없다 | 묽은 조건에서 자유 DNA끼리 우연히 붙지 않는가 |\n| No-template PCR | 산물이 없다 | 시약이나 이전 PCR 산물에 의한 오염이 있는가 |\n| Control template: 정제 genomic DNA를 같은 효소로 자르고 묽히지 않고 무작위 연결 | 모든 연결 산물이 같은 양으로 있다 | primer 쌍마다 다른 PCR 효율을 보정하는 기준 |\n| Template 양 적정(titration) | 산물이 주형 양에 비례해 는다 | PCR이 정량 가능한 선형 구간인가 |\n\n**결론**: ligase와 가교에 의존하고 오염이 없으며 control template으로 보정한 뒤에도 E–P 신호가 높아야 근접 연결의 결과라고 말할 수 있다.\n\n(W13 p30–32)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "no-ligase 대조와 기대 결과"
+      },
+      {
+       "pts": 1.5,
+       "text": "no-crosslinking 또는 정제 DNA 대조로 무작위 연결 배제"
+      },
+      {
+       "pts": 1,
+       "text": "no-template PCR로 오염 배제"
+      },
+      {
+       "pts": 1.5,
+       "text": "control template(무작위 연결)으로 primer 효율 보정"
+      },
+      {
+       "pts": 0.5,
+       "text": "template 양 적정 또는 표 형식의 기대 결과·목적 완비"
+      }
+     ],
+     "mistakes": [
+      "no-ligase 대조에서도 산물이 나와야 한다고 쓴다.",
+      "control template을 가교한 핵에서 만든다고 쓴다.",
+      "음성 대조 구간 N만 있으면 다른 대조군은 필요 없다고 쓴다."
+     ]
+    },
+    {
+     "id": "A6c",
+     "label": "(c)",
+     "type": "short",
+     "points": 5,
+     "prompt_en": "Quantified PCR signals (arbitrary units, all within the linear range) are:\n\n| Primer pair | Cross-linked template | Control template |\n|---|---|---|\n| E–P | 4.2 | 1.4 |\n| E–N | 0.9 | 1.8 |\n\nCalculate the cross-linking (interaction) frequency for E–P and E–N, and how many times more frequently E contacts P than N. Why is this ratio different from the ratio of raw cross-linked signals? Does a high E–P contact frequency alone prove that E regulates P?",
+     "prompt_ko": "정량한 PCR 신호(임의 단위, 모두 선형 구간)는 다음과 같다.\n\n| Primer 쌍 | 가교 주형(cross-linked) | 대조 주형(control) |\n|---|---|---|\n| E–P | 4.2 | 1.4 |\n| E–N | 0.9 | 1.8 |\n\nE–P와 E–N의 cross-linking(상호작용) 빈도를 구하고, E가 N보다 P와 몇 배 더 자주 접촉하는지 구하시오. 이 비율이 가교 주형의 원래 신호 비율과 왜 다른가? E–P 접촉 빈도가 높다는 것만으로 E가 P를 조절한다고 증명되는가?",
+     "model_answer": "$$\\text{cross-linking frequency}=\\frac{\\text{PCR product}_{\\text{cross-linked}}}{\\text{PCR product}_{\\text{control}}}$$\n\n1. E–P: $4.2\\div1.4=3.0$이다.\n2. E–N: $0.9\\div1.8=0.5$이다.\n3. $3.0\\div0.5=$ **6배**다. E는 N보다 P와 6배 더 자주 접촉한다.\n4. 원래 가교 신호 비율은 $4.2\\div0.9\\approx4.7$배다.\n5. 두 값이 다른 이유는 primer 쌍마다 PCR 효율이 다르기 때문이다. control template에서는 모든 연결 산물이 같은 양이다. 그래서 control로 나누면 primer 효율 차이가 지워진다.\n6. 접촉만으로 조절이 증명되지는 않는다. E를 결실시켜 P의 발현이 줄어드는지 같은 기능 실험이 필요하다.\n\n(W13 p9, p31–32; 필기 W13-1)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "E–P 3.0"
+      },
+      {
+       "pts": 1,
+       "text": "E–N 0.5"
+      },
+      {
+       "pts": 1,
+       "text": "6배"
+      },
+      {
+       "pts": 1,
+       "text": "원래 비율 약 4.7과 다른 이유가 primer 효율 보정"
+      },
+      {
+       "pts": 1,
+       "text": "접촉만으로 조절이 증명되지 않고 결실 등 기능 실험이 필요"
+      }
+     ],
+     "mistakes": [
+      "가교 주형의 원래 신호만 비교해 4.7배라고 답한다.",
+      "control 신호를 분자, 가교 신호를 분모로 뒤집어 나눈다.",
+      "접촉 빈도가 높으면 곧 조절 관계라고 결론 내린다."
+     ]
+    }
+   ]
+  }
+ ]
+});
+</script>
+<script id="exam-data-B">
+window.MOCK_EXAM_ADD({
+ "id": "B",
+ "title": "모의고사 B",
+ "subtitle": "고유전체·aDNA · bridge vs RCA · 라이브러리 제작 · RNA-seq 설계 · enhancer 표지 · Hi-C compartment",
+ "duration_min": 135,
+ "questions": [
+  {
+   "id": "B1",
+   "title": "Paleogenomics: ancient DNA and evidence for interbreeding",
+   "topic": "c2 고유전체학",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "A research team wants to reconstruct the genome of an extinct hominin from fossil bones, and then ask whether modern humans interbred with it.",
+   "intro_ko": "한 연구팀이 화석 뼈에서 멸종한 고인류의 유전체를 복원한 뒤, 현생인류가 그들과 교잡했는지 묻고자 한다.",
+   "parts": [
+    {
+     "id": "B1a",
+     "label": "(a)",
+     "type": "short",
+     "points": 4,
+     "prompt_en": "The lecture called ancient-genome sequencing \"a seemingly impossible task\". List the **four** problems that make it difficult, and for each give one sentence on why it is a problem.",
+     "prompt_ko": "강의는 고대 유전체 시퀀싱을 \"a seemingly impossible task\"라고 불렀다. 이를 어렵게 만드는 문제 **네 가지**를 쓰고, 각각 왜 문제인지 한 문장으로 설명하라.",
+     "model_answer": "| 문제 (week2 p16) | 왜 문제인가 |\n|---|---|\n| Identification of good quality aDNA (양질의 aDNA 찾기) | DNA는 시간이 지나며 짧게 끊어지고 화학적으로 손상된다. |\n| Prevention from contamination (오염 방지) | 뼈를 만진 현대인의 DNA와 미생물 DNA가 섞인다. 현대인 DNA는 고인류 DNA와 매우 비슷해 구별이 어렵다. |\n| DNA amplification (증폭) | 남은 DNA 양이 아주 적어 증폭해야 읽을 수 있다. 증폭하면 섞인 오염 DNA도 함께 늘어난다. |\n| Enrichment of aDNA (농축) | 추출물의 대부분은 토양·미생물 DNA다. 목표 DNA만 골라 모아야 한다. |\n\n네 문제의 이름은 슬라이드와 필기에 있다. 오른쪽 열의 이유는 (보강 설명)이다. 필기는 이를 \"오래된 시료에서 DNA를 얻는 과정의 품질 문제\"로 정리했다.\n\n(week2 p16, 필기 W2-1)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "네 문제(양질의 aDNA·오염 방지·증폭·농축)를 모두 씀 (하나당 0.5점)"
+      },
+      {
+       "pts": 2,
+       "text": "각 문제가 왜 어려운지 한 문장씩 맞게 설명 (하나당 0.5점)"
+      }
+     ],
+     "mistakes": [
+      "증폭을 문제가 아니라 해결책으로만 씀 (증폭하면 오염 DNA도 함께 늘어난다)",
+      "오염을 미생물 DNA로만 설명하고 현대인 DNA 오염을 빠뜨림",
+      "aDNA가 길어서 읽기 어렵다고 씀 (실제로는 짧게 끊어져 있다)"
+     ]
+    },
+    {
+     "id": "B1b",
+     "label": "(b)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "Mitochondrial DNA (mtDNA) fragments were PCR-amplified from three bones and classified as modern-human-type or Neanderthal-type (hypothetical data):\n\n| Bone | Neanderthal-type mtDNA | Modern-human-type mtDNA |\n|---|---|---|\n| X | 96% | 4% |\n| Y | 70% | 30% |\n| Z | 2% | 98% |\n\n(i) Which bone should be prioritized for nuclear-genome sequencing, and what does bone Z most likely tell you? (ii) Why did early studies sequence mtDNA by PCR before attempting the nuclear genome with NGS? (iii) Name one other strategy from the lecture for solving the aDNA problems.",
+     "prompt_ko": "세 뼈에서 미토콘드리아 DNA(mtDNA) 조각을 PCR로 증폭해 현대인형과 네안데르탈형으로 분류했다(가상의 자료):\n\n| 뼈 | 네안데르탈형 mtDNA | 현대인형 mtDNA |\n|---|---|---|\n| X | 96% | 4% |\n| Y | 70% | 30% |\n| Z | 2% | 98% |\n\n(i) 핵 유전체 시퀀싱에 우선 쓸 뼈는 무엇이고, 뼈 Z는 무엇을 말해 주는가? (ii) 초기 연구는 왜 NGS로 핵 유전체를 읽기 전에 mtDNA를 PCR로 먼저 읽었는가? (iii) 강의에서 aDNA 문제의 해결책으로 든 다른 전략 하나를 쓰라.",
+     "model_answer": "**(i) 뼈 X를 우선 쓴다.**\n- 이 표는 aDNA의 품질 관리(quality control of obtained aDNA)다. 시료마다 mtDNA 조각이 현대인형인지 네안데르탈형인지 비율을 잰다(week2 p17).\n- X는 네안데르탈형이 96%다. 오염이 가장 적고 고인류 DNA가 가장 많이 남았다.\n- Y는 쓸 수는 있지만 현대인 DNA가 30% 섞였다.\n- Z는 읽힌 mtDNA가 거의 현대인형이다. 현대인 DNA로 오염되었거나 고인류 DNA가 거의 남지 않았다. 핵 유전체 시퀀싱에 쓰지 않는다.\n\n**(ii) mtDNA를 먼저 읽은 이유**\n- mtDNA는 16,500 bp로 작다. 핵 DNA는 3,000,000,000 bp다(week2 p17). 작은 표적은 PCR로 증폭해 읽기 쉽다.\n- mtDNA는 세포 하나에 수백~수천 사본이 있다. 핵 DNA는 두 사본뿐이다. 그래서 DNA가 거의 부서진 뼈에도 mtDNA 조각이 남아 있을 확률이 높다(보강 설명).\n- 1997년에 mtDNA를 PCR로 읽었고, 2006·2010년에 NGS로 핵 DNA를 읽었다(week2 p17).\n\n**(iii) 다른 전략**\n- **Reference genome(참조 유전체)**에 짧은 조각을 정렬해 사람과족 DNA를 골라내고 해석한다(필기 W2-1). 필기는 참조 유전체가 손상·오염의 완전한 해결책은 아니라고 덧붙였다.\n- 다른 답 인정: NGS로 짧은 조각을 한꺼번에 읽기, bioinformatics로 정렬·비교(week2 p15).\n\n(week2 p15–17, 필기 W2-1)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "(i) 뼈 X 선택 + 근거(네안데르탈형 비율 최고·오염 최소), Z는 오염 또는 고인류 DNA 소실로 해석"
+      },
+      {
+       "pts": 2,
+       "text": "(ii) mtDNA가 작아(16,500 bp vs 3×10⁹ bp) PCR로 읽기 쉽고 사본 수가 많아 남아 있을 확률이 높음 (하나만 쓰면 1점)"
+      },
+      {
+       "pts": 1,
+       "text": "(iii) reference genome 정렬 (또는 NGS·bioinformatics) 하나"
+      }
+     ],
+     "mistakes": [
+      "뼈 Z를 '현대인과 가장 가까운 고인류'로 해석함 (현대인 DNA 오염이다)",
+      "mtDNA가 핵 DNA보다 정보가 많아서 먼저 읽었다고 씀",
+      "mtDNA만으로 교잡 여부까지 판단할 수 있다고 씀 (필기 W2-2는 불가능하다고 적었다)"
+     ]
+    },
+    {
+     "id": "B1c",
+     "label": "(c)",
+     "type": "long",
+     "points": 6,
+     "prompt_en": "Hypothetical data: the average frequency of Neanderthal-derived alleles at a set of loci is 0.1–0.2% in two sub-Saharan African populations, 9% in a European population, 12% in an East Asian population, and 17% in a South Asian population.\n\n(i) Explain why this pattern is evidence for interbreeding (gene flow) rather than shared inheritance from a common ancestor. (ii) A classmate argues that the shared alleles could still be ancestral variants that both lineages inherited. According to the lecture notes, what additional property of the shared nuclear-genome segments should you analyze, and what result would support interbreeding?",
+     "prompt_ko": "가상의 자료: 여러 자리에서 네안데르탈 유래 대립유전자의 평균 빈도가 사하라 이남 아프리카 두 집단에서 0.1–0.2%, 유럽 집단 9%, 동아시아 집단 12%, 남아시아 집단 17%다.\n\n(i) 이 패턴이 공통조상에게서 함께 물려받은 것이 아니라 교잡(유전자 흐름)의 증거인 이유를 설명하라. (ii) 한 학생이 공유 대립유전자가 두 계통이 함께 물려받은 조상형 변이일 수도 있다고 주장한다. 수업 필기에 따르면 공유하는 핵유전체 구간의 어떤 성질을 추가로 분석해야 하고, 어떤 결과가 교잡을 지지하는가?",
+     "model_answer": "**(i) 지리적 분포가 증거다.**\n1. 공통조상에게서 물려받은 대립유전자라면 아프리카인과 비아프리카인이 비슷한 빈도로 가져야 한다.\n2. 자료에서는 사하라 이남 아프리카 집단이 거의 0이고 비아프리카 집단만 높다.\n3. 네안데르탈인은 유럽·중동에 살았다. 현생인류는 약 7만 년 전 아프리카를 떠났다(week2 p12, p22).\n4. 따라서 이 대립유전자는 아프리카를 떠난 현생인류가 유라시아에서 네안데르탈인과 **교잡(interbreeding)**해 들어온 것으로 설명된다.\n- 슬라이드 지도(week2 p23)도 같은 패턴이다. 계통도(p27)는 네안데르탈 유입(1.5–2.1%)을 비아프리카인 공통조상에 표시한다.\n\n**(ii) 공유 구간의 길이(shared segment length)를 본다.**\n- 필기는 교잡을 통한 유입을 핵유전체의 집단별 공유 패턴과 **공유 구간의 길이**를 함께 분석해 공통조상에서 물려받은 공유와 구별한다고 적었다(필기 W2-2).\n- 교잡을 지지하는 결과는 비아프리카인이 네안데르탈인과 **긴 구간**을 공유하는 것이다.\n- 이유(보강 설명): 들어온 DNA는 세대마다 재조합으로 잘려 짧아진다. 수만 년 전 교잡으로 들어온 구간은 비교적 길게 남는다. 수십만 년 전 공통조상에서 물려받은 구간은 훨씬 짧게 잘려 있다.\n- mtDNA만으로는 전체 교잡 역사를 판단할 수 없으므로 핵유전체를 쓴다(필기 W2-2).\n\n(week2 p22–23, p27, 필기 W2-2)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "(i) 공통조상 유래라면 아프리카·비아프리카 빈도가 비슷해야 한다는 논리"
+      },
+      {
+       "pts": 1.5,
+       "text": "(i) 아프리카 ≈ 0, 비아프리카만 높음 + 아프리카 이탈 뒤 유라시아에서 교잡했다는 결론"
+      },
+      {
+       "pts": 1.5,
+       "text": "(ii) 공유 구간의 길이(와 집단별 공유 패턴)를 분석한다고 씀"
+      },
+      {
+       "pts": 1.5,
+       "text": "(ii) 긴 공유 구간이 최근 교잡을 지지하는 이유(재조합으로 세대마다 짧아짐) 설명"
+      }
+     ],
+     "mistakes": [
+      "네안데르탈인을 현생인류의 직계 조상으로 보고 '조상이라 공유한다'고 씀",
+      "모든 현대인이 네안데르탈 DNA를 1–2% 가진다고 씀 (사하라 이남 아프리카는 거의 0)",
+      "공유 구간이 짧을수록 최근 교잡이라고 거꾸로 씀"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B2",
+   "title": "Signal amplification: bridge amplification vs RCA, and multiplexing on DNBSEQ-T7",
+   "topic": "c4 NGS 플랫폼",
+   "points": 20,
+   "suggested_min": 28,
+   "intro_en": "Use the DNBSEQ-T7 specifications from the lecture: maximum output 6 Tb in PE150 mode and 4 Tb in PE100 mode. Use 1 Tb $=10^{12}$ bases.",
+   "intro_ko": "강의의 DNBSEQ-T7 사양을 쓴다: 최대 출력은 PE150 모드에서 6 Tb, PE100 모드에서 4 Tb다. 1 Tb $=10^{12}$ bases로 계산한다.",
+   "parts": [
+    {
+     "id": "B2a",
+     "label": "(a)",
+     "type": "short",
+     "points": 8,
+     "prompt_en": "A core facility will multiplex RNA-seq libraries on one DNBSEQ-T7 run at maximum output. Each library needs **25 million DNA fragments**.\n(i) In PE150 mode, how many fragments and how many individual reads does the run produce, and how many libraries can be multiplexed?\n(ii) If the same run is done in PE100 mode at its maximum output, how many libraries can be multiplexed?\n(iii) What sequence element added during library preparation makes it possible to separate the pooled libraries afterwards?\nShow each step with units.",
+     "prompt_ko": "한 코어 시설이 DNBSEQ-T7 한 run을 최대 출력으로 돌려 RNA-seq 라이브러리를 multiplexing하려 한다. 라이브러리마다 **DNA fragment 2,500만 개**가 필요하다.\n(i) PE150 모드에서 이 run이 내는 fragment 수와 낱개 read 수는? 라이브러리 몇 개를 multiplexing할 수 있나?\n(ii) 같은 run을 PE100 모드의 최대 출력으로 돌리면 몇 개를 multiplexing할 수 있나?\n(iii) 섞어 읽은 라이브러리를 나중에 다시 나눌 수 있게 하는, 라이브러리 제작 때 붙이는 서열 요소는 무엇인가?\n단계마다 단위를 쓰라.",
+     "model_answer": "**(i) PE150, 최대 출력 6 Tb**\n1. 출력을 염기 수로 바꾼다. 6 Tb $=6\\times10^{12}$ bases다.\n2. PE150은 fragment 하나의 양 끝을 150 cycle씩 읽는다. fragment 하나는 $2\\times150=300$ bases다.\n3. fragment 수는 다음과 같다.\n$$\\frac{6\\times10^{12}\\ \\text{bases}}{300\\ \\text{bases/fragment}}=2\\times10^{10}\\ \\text{fragments}$$\n4. fragment 하나가 read 2개이므로 낱개 read는 $4\\times10^{10}$ reads다.\n5. 라이브러리 수는 다음과 같다.\n$$\\frac{2\\times10^{10}\\ \\text{fragments}}{2.5\\times10^{7}\\ \\text{fragments/library}}=800\\ \\text{libraries}$$\n검산: $800\\times2.5\\times10^7\\times300=6\\times10^{12}$ bases다.\n\n**(ii) PE100, 최대 출력 4 Tb**\n1. fragment 하나는 $2\\times100=200$ bases다.\n2. $4\\times10^{12}\\div200=2\\times10^{10}$ fragments다.\n3. $2\\times10^{10}\\div2.5\\times10^7=$ **800 libraries**다.\n- 출력과 read 길이는 표의 같은 줄에서 짝지어 쓴다. 두 모드의 최대 출력에서 fragment 수가 같으므로 답도 같다.\n\n**(iii) index(barcode) 서열이다.**\n- adapter의 indexing sequence가 시료를 구별한다(week5 p8). DNB 원형 주형에도 barcode가 들어 있다(week4 p40).\n- 시료마다 다른 barcode를 붙여 한 run에 섞어 읽고, read의 barcode로 다시 나눈다. multiplexing 시료가 늘수록 시료당 비용이 내려간다(week4 p45).\n\n(week4 p31, p44–45)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "(i) 6×10¹² ÷ 300 = 2×10¹⁰ fragments, 낱개 read 4×10¹⁰"
+      },
+      {
+       "pts": 2,
+       "text": "(i) 2×10¹⁰ ÷ 2.5×10⁷ = 800 libraries (단위와 식 포함)"
+      },
+      {
+       "pts": 2,
+       "text": "(ii) 4×10¹² ÷ 200 = 2×10¹⁰ fragments, 800 libraries"
+      },
+      {
+       "pts": 2,
+       "text": "(iii) index(barcode) 서열로 시료를 구분"
+      }
+     ],
+     "mistakes": [
+      "fragment를 150 bases로 나눠 1,600 libraries라고 답함",
+      "PE100 출력 4 Tb를 300 bases로 나눔 (출력과 read 길이를 다른 줄에서 가져옴)",
+      "6 Tb의 T를 테라바이트(저장 용량)로 해석함"
+     ]
+    },
+    {
+     "id": "B2b",
+     "label": "(b)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "Explain why bridge amplification limits Illumina SBS accuracy. Your answer should cover (i) loss of synchronization within a cluster and why a minor per-cycle error matters, and (ii) how copying errors arise and spread during the amplification itself. Then explain how rolling circle amplification (RCA) used for DNA nanoballs changes point (ii).",
+     "prompt_ko": "Bridge amplification이 Illumina SBS의 정확도를 제한하는 이유를 설명하라. (i) cluster 안의 동기화가 깨지는 것과 cycle당 작은 오류가 왜 문제인지, (ii) 증폭 과정 자체에서 복제 오류가 어떻게 생기고 퍼지는지를 포함하라. 그다음 DNA nanoball에 쓰는 rolling circle amplification(RCA)이 (ii)를 어떻게 바꾸는지 설명하라.",
+     "model_answer": "**(i) 동기화 상실: phasing과 prephasing**\n- 이상적으로는 한 cluster 안의 동일 주형 약 1000개가 매 cycle 같은 염기를 동시에 붙인다(week4 p33, p37).\n- 실제로는 일부 주형이 동기화를 잃는다. 원인은 종결기 제거가 불완전한 것, cycle을 놓치는 것, 한 염기 이상 앞서가는 것(pre-phasing)이다(week4 p37).\n- 뒤처진 복사본(phasing)과 앞서간 복사본(prephasing)은 다른 위치의 색을 낸다. 그래서 cluster의 신호가 섞인다.\n- 어긋난 복사본의 비율은 cycle마다 쌓인다. 그래서 cycle당 작은 오류가 read 뒤쪽 품질을 크게 떨어뜨린다. 이것이 \"Why does a minor error matter?\"의 답이다(필기 W4-1).\n\n**(ii) 증폭 오류의 전파**\n- bridge amplification은 새로 만든 복사본을 다음 회차의 주형으로 쓴다. 그래서 지수 증폭이다(보강 설명).\n- 초기 회차에 생긴 복제 오류는 이후 복사본에 계속 전해진다. 필기는 \"잘못된 복사본이 다시 주형으로 사용되어 복제 오류가 전파될 수 있다\"고 적었다(필기 W4-2). 슬라이드는 이를 amplification of errors라고 했다(week4 p37).\n\n**RCA가 바꾸는 것**\n1. Phi29 DNA polymerase가 원형 주형을 계속 돌며 복사한다. 같은 서열이 머리–꼬리로 반복된 긴 가닥이 뭉쳐 약 300 nm의 DNA nanoball이 된다(week4 p41–42).\n2. 모든 복사본이 **원래의 원형 주형(original template)**에서 나온다. 복사본을 다시 복사하지 않는다.\n3. 그래서 **선형 증폭(linear amplification)**이다. 증폭 편향이 낮고 오류가 누적되지 않는다(week4 p42).\n\n(week4 p33, p37, p41–42, 필기 W4-1, W4-2)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "(i) cluster 내 동기화 상실의 원인(종결기 제거 불완전·cycle 누락·앞서감)"
+      },
+      {
+       "pts": 1.5,
+       "text": "(i) phasing/prephasing으로 신호가 섞이고 cycle마다 쌓여 후반 품질이 떨어진다는 설명"
+      },
+      {
+       "pts": 2,
+       "text": "(ii) 복사본이 다시 주형이 되어 초기 복제 오류가 전파·누적됨"
+      },
+      {
+       "pts": 2,
+       "text": "RCA는 원래 원형 주형만 복사하는 선형 증폭이라 오류 누적이 없고 편향이 낮음"
+      }
+     ],
+     "mistakes": [
+      "phasing을 haplotype phasing(대립유전자 위상)으로 착각함",
+      "bridge amplification이 형광 자체를 증폭한다고 씀 (증폭하는 것은 주형 DNA 개수다)",
+      "RCA도 지수 증폭이라고 씀"
+     ]
+    },
+    {
+     "id": "B2c",
+     "label": "(c)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "A student claims: \"Because DNBSEQ uses RCA instead of bridge amplification, its reads contain no sequencing errors.\" Evaluate this claim. Identify which error source RCA reduces and at least two error sources it does not remove.",
+     "prompt_ko": "한 학생이 주장한다: \"DNBSEQ는 bridge amplification 대신 RCA를 쓰므로 read에 시퀀싱 오류가 없다.\" 이 주장을 평가하라. RCA가 줄이는 오류원과, 없애지 못하는 오류원을 두 가지 이상 쓰라.",
+     "model_answer": "**주장은 틀렸다.** RCA를 써도 시퀀싱 오류는 생길 수 있다(필기 W4-2).\n\n| 오류원 | RCA로 줄어드나 | 이유 |\n|---|---|---|\n| 증폭 중 새로 생긴 복제 오류의 전파 | 줄어든다 | 복사본을 다시 복사하지 않고 원래 원형 주형만 복사한다. |\n| 원형 주형에 이미 있던 오류 | 줄지 않는다 | 원형 주형의 오류는 모든 반복 단위에 그대로 복사된다. |\n| phasing·prephasing | 없어지지 않는다 | 합성 cycle마다 일어나는 동기화 문제이므로 증폭 방식과 별개다. |\n| 광학 판독 오류 | 없어지지 않는다 | 형광을 읽는 단계의 오류다. |\n\n- RCA가 주로 줄이는 것은 **새 복제 오류의 전파**와 증폭 편향이다(week4 p42, 필기 W4-2).\n- 슬라이드의 DNBSEQ 정확도도 100%가 아니다. SNP precision·sensitivity가 99.9%를 넘고 indel은 99%를 넘는다고 적었다(week4 p42).\n\n(week4 p42, 필기 W4-2)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "주장이 틀렸다는 판정"
+      },
+      {
+       "pts": 2,
+       "text": "RCA가 줄이는 것: 새 복제 오류의 전파(오류 누적)·증폭 편향"
+      },
+      {
+       "pts": 2,
+       "text": "줄이지 못하는 것 두 가지(원형 주형의 기존 오류, phasing, 광학 판독 오류 중) (하나당 1점)"
+      }
+     ],
+     "mistakes": [
+      "RCA가 원형 주형의 오류까지 고친다고 씀",
+      "phasing은 bridge amplification에만 있는 문제라고 씀",
+      "RCA의 장점을 '증폭이 필요 없다'로 씀 (RCA도 증폭이다)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B3",
+   "title": "NGS library construction: ligation, tagmentation and QC",
+   "topic": "c5 라이브러리",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "",
+   "intro_ko": "",
+   "parts": [
+    {
+     "id": "B3a",
+     "label": "(a)",
+     "type": "short",
+     "points": 5,
+     "prompt_en": "Library and sample QC.\n(i) Two genomic DNA samples are measured by UV spectrophotometry: sample 1 has $A_{260}=0.84$ and $A_{280}=0.45$; sample 2 has $A_{260}=0.66$ and $A_{280}=0.44$. Calculate $A_{260}/A_{280}$ for each and decide whether each passes the purity criterion given in the lecture. Why do contaminants matter for library preparation?\n(ii) A ChIP-seq library electropherogram shows peaks at about 80 bp, 128 bp and 300 bp. Identify each peak and state which one should dominate in a good library.",
+     "prompt_ko": "라이브러리·시료 QC.\n(i) genomic DNA 시료 두 개를 UV 분광법으로 쟀다. 시료 1은 $A_{260}=0.84$, $A_{280}=0.45$, 시료 2는 $A_{260}=0.66$, $A_{280}=0.44$다. 각각 $A_{260}/A_{280}$을 계산하고, 강의의 순도 기준을 통과하는지 판정하라. 오염물이 라이브러리 제작에 왜 문제인가?\n(ii) ChIP-seq 라이브러리의 electropherogram에 약 80 bp, 128 bp, 300 bp 봉우리가 있다. 각 봉우리가 무엇인지 쓰고, 좋은 라이브러리에서는 어느 봉우리가 주가 되어야 하는지 쓰라.",
+     "model_answer": "**(i) 순도 판정**\n1. 시료 1: $0.84\\div0.45=1.87$이다. 기준 1.7–2.0 안이므로 **통과**다.\n2. 시료 2: $0.66\\div0.44=1.50$이다. 기준보다 낮으므로 **불합격**이다.\n- 슬라이드 기준은 좋은 DNA의 $A_{260}/A_{280}$이 1.7–2.0이라는 것이다(week5 p18).\n- 정제한 핵산에 남은 억제 물질과 단백질은 제한효소 절단, PCR, ligation 같은 효소 반응을 방해한다(week5 p18). 그래서 라이브러리 제작이 실패하거나 bias가 생긴다.\n- 비율이 낮으면 단백질 오염을 의심한다(보강 설명).\n\n**(ii) 봉우리 해석**\n\n| 봉우리 | 정체 |\n|---|---|\n| 약 80 bp | primers |\n| 약 128 bp | adaptor-dimer (adapter끼리 붙은 것) |\n| 약 300 bp | ChIP-seq library 본체 |\n\n- 좋은 ChIP-seq 라이브러리는 **약 300 bp에서 좁은 분포**를 보여야 한다(week5 p20).\n- adaptor-dimer는 insert가 없어 시퀀싱 용량만 잡아먹으므로 bead clean-up으로 없앤다(보강 설명).\n\n(week5 p18, p20)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "(i) 비율 1.87과 1.50 계산"
+      },
+      {
+       "pts": 1,
+       "text": "(i) 기준 1.7–2.0으로 시료 1 통과·시료 2 불합격 판정"
+      },
+      {
+       "pts": 1,
+       "text": "(i) 오염물(억제 물질·단백질)이 PCR·ligation 등 효소 반응을 방해한다는 이유"
+      },
+      {
+       "pts": 2,
+       "text": "(ii) 80 bp primers, 128 bp adaptor-dimer, 300 bp library가 주가 되어야 함 (하나라도 틀리면 1점)"
+      }
+     ],
+     "mistakes": [
+      "A280/A260으로 거꾸로 나눔",
+      "비율이 높을수록 무조건 좋다고 씀 (기준은 1.7–2.0 범위다)",
+      "128 bp 봉우리를 짧은 insert를 가진 라이브러리로 해석함"
+     ]
+    },
+    {
+     "id": "B3b",
+     "label": "(b)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "After mechanical shearing, a DNA fragment has a 5′ overhang at one end and a 3′ overhang at the other. Describe the steps required before PCR to attach adapters by ligation. In particular, explain (i) why Klenow fragment and T4 DNA polymerase are mixed in end-repair, (ii) why T4 PNK is needed, and (iii) the two purposes of dA-tailing.",
+     "prompt_ko": "기계적 절단 뒤 DNA 조각의 한쪽 끝에는 5′ overhang, 다른 쪽 끝에는 3′ overhang이 있다. ligation으로 adapter를 붙이기 위해 PCR 전에 필요한 단계를 설명하라. 특히 (i) end-repair에서 Klenow fragment와 T4 DNA polymerase를 섞는 이유, (ii) T4 PNK가 필요한 이유, (iii) dA-tailing의 두 목적을 설명하라.",
+     "model_answer": "순서는 End-repair, dA-tailing, Adapter ligation, PCR amplification이다(week5 p10).\n\n**(i) Klenow와 T4 DNA polymerase를 섞는 이유**\n- Klenow fragment는 5′→3′ polymerization 활성으로 **5′ overhang을 채운다**(fill-in).\n- T4 DNA polymerase는 **3′ overhang을 없앤다**.\n- 이 조각처럼 한 분자에 두 종류의 overhang이 함께 있을 수 있다. 둘을 섞어야 어느 쪽 끝이든 모두 blunt end가 된다(week5 p9).\n\n**(ii) T4 PNK**\n- T4 PNK(T4 polynucleotide kinase)는 blunt end의 5′ 끝을 인산화한다. 그래야 이어지는 adapter ligation이 된다(week5 p9).\n\n**(iii) dA-tailing의 두 목적**\n- blunt end의 3′ 끝에 A 하나를 붙인다.\n1. 이어지는 ligation에서 조각끼리 이어 붙는 **concatemer 형성을 막는다**. concatemer는 같은 서열의 여러 사본이 일렬로 이어진 긴 DNA다.\n2. 상보적인 **dT-overhang을 가진 adapter에 조각을 붙일 수 있게** 한다.\n- A overhang끼리는 상보적이지 않아 서로 이어지지 않는다(보강 설명).\n\n(week5 p8–10)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "전체 순서 End-repair, dA-tailing, adapter ligation, PCR"
+      },
+      {
+       "pts": 1.5,
+       "text": "(i) Klenow는 5′ overhang 채움, T4 DNA pol은 3′ overhang 제거, 섞어야 모든 끝이 blunt"
+      },
+      {
+       "pts": 1,
+       "text": "(ii) T4 PNK가 5′ 끝을 인산화해 ligation을 가능하게 함"
+      },
+      {
+       "pts": 1.5,
+       "text": "(iii) concatemer 방지 + dT-overhang adapter와 결합 (하나당 0.75점)"
+      }
+     ],
+     "mistakes": [
+      "Klenow가 3′ overhang을, T4 DNA polymerase가 5′ overhang을 처리한다고 뒤바꿔 씀",
+      "dA-tailing의 목적을 '조각 끝을 보호하기 위해서'처럼 모호하게 씀",
+      "T4 PNK가 3′ 끝을 인산화한다고 씀"
+     ]
+    },
+    {
+     "id": "B3c",
+     "label": "(c)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "(i) Explain how Tn5 tagmentation makes a library in a single enzymatic reaction, which ligation-based steps it replaces, and what sets the fragment size. (ii) Why is it well suited to low-input samples? (iii) In a combinatorial-indexing experiment, nuclei are distributed into a 384-well plate in which every well has Tn5 carrying its own index; after pooling, nuclei are redistributed into 96 wells and PCR adds a second well-specific index. How many distinct cell-ID combinations are possible?",
+     "prompt_ko": "(i) Tn5 tagmentation이 효소 반응 하나로 라이브러리를 만드는 방법, 그것이 대신하는 ligation 기반 단계, 조각 크기를 정하는 요인을 설명하라. (ii) 왜 low-input 시료에 잘 맞는가? (iii) combinatorial indexing 실험에서 핵을 384-well plate에 나누는데, well마다 자기 index를 실은 Tn5가 있다. 핵을 모은 뒤 96 well에 다시 나누고 PCR이 well마다 두 번째 index를 더한다. 가능한 cell ID 조합은 몇 가지인가?",
+     "model_answer": "**(i) Tagmentation(tagging + fragmentation)**\n- hyperactive Tn5 이량체에 adapter oligo 두 개(19-bp mosaic end + adapter A 또는 B)를 미리 싣는다. 이것이 transposome이다.\n- Tn5가 DNA를 자르면서 양 5′ 끝에 adapter를 붙인다. 9-nt gap이 남는다.\n- Tn5를 떼고 gap을 채운 뒤 index primer로 PCR한다. 양 끝에 서로 다른 adapter(A/B)가 붙은 조각만 증폭된다.\n- 효소 단계 하나가 **fragmentation, end repair, dA-tailing, adapter ligation**을 모두 대신한다.\n- 조각 크기는 sonicator가 아니라 **Tn5 : DNA 비율**로 정한다. DNA당 Tn5가 많을수록 조각이 짧다.\n\n**(ii) low-input에 맞는 이유**\n- 단계가 tagmentation, clean-up, PCR로 적다. 효소 단계와 bead clean-up이 적어 단계마다 잃는 DNA가 적다.\n- 그래서 ng 단위 이하, 단일 세포까지 라이브러리를 만들 수 있다. ligation 기반 표준 키트는 보통 수십 ng 이상이 필요하다(week5 p13).\n\n**(iii) 조합 수**\n$$384\\times96=36{,}864\\ \\text{combinations}$$\n- cell ID는 barcode 1(Tn5 index)과 barcode 2(PCR index)의 조합이다. 슬라이드 예는 $96\\times96=9{,}216$이다(week5 p14).\n\n(week5 p11–14)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "(i) Tn5가 자르면서 adapter를 붙이고, fragmentation·end repair·dA-tailing·adapter ligation을 대신함"
+      },
+      {
+       "pts": 1,
+       "text": "(i) 조각 크기는 Tn5 : DNA 비율로 정함"
+      },
+      {
+       "pts": 1.5,
+       "text": "(ii) 단계·clean-up이 적어 시료 손실이 적으므로 ng 이하·단일 세포 가능"
+      },
+      {
+       "pts": 1,
+       "text": "(iii) 384 × 96 = 36,864"
+      }
+     ],
+     "mistakes": [
+      "Tn5 tagmentation에도 sonication이 필요하다고 씀",
+      "Tn5를 많이 넣을수록 조각이 길어진다고 씀",
+      "조합 수를 384 + 96 = 480으로 더함"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B4",
+   "title": "RNA-seq experimental design: replicates, batch effect, strandedness and depth",
+   "topic": "c7 RNA-seq",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "A lab wants to find genes differentially expressed between Alzheimer's disease (AD) brain tissue and control brain tissue using poly(A)+ RNA-seq.",
+   "intro_ko": "한 연구실이 poly(A)+ RNA-seq으로 알츠하이머병(AD) 뇌 조직과 대조군 뇌 조직 사이에 발현이 다른 유전자를 찾으려 한다.",
+   "parts": [
+    {
+     "id": "B4a",
+     "label": "(a)",
+     "type": "short",
+     "points": 4,
+     "prompt_en": "(i) Give the read depth recommended in the lecture for each goal: expression profiling; discovery of novel transcriptomic features; de novo transcriptome assembly. (ii) One sequencing lane yields 400 million reads (same unit as in (i)). How many expression-profiling samples can be put on one lane at the recommended depth?",
+     "prompt_ko": "(i) 강의가 권장한 read depth를 목적별로 쓰라: 발현 측정(expression profiling), 새 전사체 특징 발견, de novo transcriptome assembly. (ii) 한 lane이 read 4억 개를 낸다((i)과 같은 단위). 권장 깊이로 발현 측정 시료를 한 lane에 몇 개 넣을 수 있나?",
+     "model_answer": "**(i) 목적별 read depth**\n\n| 목적 | read 수 | 조건 |\n|---|---|---|\n| Expression profiling | 30 million reads | 30 bp보다 길게, Poly(A)+ RNA-seq |\n| 새 전사체 특징 발견 | 100–200 million reads | 76 bp보다 길게, Poly(A)+ RNA-seq |\n| De novo transcriptome assembly | 100–1000 million reads | |\n\n- 발현 상위 절반만 잴 때는 1M이면 충분하다(week7 p36).\n\n**(ii) lane당 시료 수**\n$$\\frac{400\\times10^{6}\\ \\text{reads}}{30\\times10^{6}\\ \\text{reads/sample}}=13.3$$\n- 시료마다 30M을 다 채워야 하므로 **13개**다. 검산: $13\\times30\\text{M}=390\\text{M}\\le400\\text{M}$, $14\\times30\\text{M}=420\\text{M}>400\\text{M}$이다.\n\n(week7 p36)",
+     "rubric": [
+      {
+       "pts": 2.5,
+       "text": "(i) 30M / 100–200M / 100–1000M (항목당 약 0.8점, 길이 조건은 가점 없이 인정)"
+      },
+      {
+       "pts": 1.5,
+       "text": "(ii) 400M ÷ 30M = 13.3이므로 13개 (반올림해 14개면 0.5점)"
+      }
+     ],
+     "mistakes": [
+      "de novo assembly도 30M이면 충분하다고 씀",
+      "13.3을 반올림해 14개라고 답함 (14번째 시료는 30M을 채우지 못한다)",
+      "새 전사체 발견에 필요한 read 길이 조건을 30 bp로 씀"
+     ]
+    },
+    {
+     "id": "B4b",
+     "label": "(b)",
+     "type": "long",
+     "points": 6,
+     "prompt_en": "The lab has 8 AD and 8 control samples. RNA extraction can process 8 samples per day (2 days), and library preparation is done in 2 batches of 8. A student proposes: extract and prepare all AD samples on day 1 / batch 1, and all control samples on day 2 / batch 2.\n(i) What is wrong with this design? Propose a better design as a table (condition | expected result | what it tests).\n(ii) After sequencing, one control replicate correlates with the other controls at only 0.82. What should the lab do, and how should the number of replicates be decided in general?",
+     "prompt_ko": "연구실에는 AD 시료 8개와 대조군 시료 8개가 있다. RNA 추출은 하루에 8개씩(이틀), 라이브러리 제작은 8개씩 두 batch로 한다. 한 학생이 AD 시료는 모두 첫째 날·batch 1, 대조군은 모두 둘째 날·batch 2로 처리하자고 제안했다.\n(i) 이 설계의 문제는 무엇인가? 더 나은 설계를 표(조건 | 기대 결과 | 확인하려는 것)로 제시하라.\n(ii) 시퀀싱 뒤 대조군 replicate 하나가 다른 대조군들과의 상관이 0.82뿐이다. 연구실은 어떻게 해야 하는가? 일반적으로 replicate 수는 어떻게 정해야 하는가?",
+     "model_answer": "**(i) confounding design이다.**\n- AD와 대조군이 서로 다른 날·batch에 완전히 겹친다. 그래서 두 집단의 차이가 생물학적 차이인지 **batch effect**인지 구분할 수 없다(week7 p37).\n- batch effect는 대량 측정에서 기술적 변이의 주요 원인이다. 원인은 실험 플랫폼, 실험실 조건, 시료 출처, 실험자 차이다(week7 p37).\n- 해결책은 **balanced design**이다. 각 batch에 두 집단을 고르게 섞어 batch 효과가 두 집단에 똑같이 걸리게 한다.\n\n| 조건 | 기대 결과 | 확인하려는 것 |\n|---|---|---|\n| 추출 1일차: AD 4 + 대조군 4, 2일차: AD 4 + 대조군 4 | 추출일 효과가 두 집단에 똑같이 걸린다 | 추출일과 질병 상태가 섞이지 않게 함 |\n| library batch 1·2에도 집단마다 4개씩 넣음 | batch 효과가 집단 차이와 섞이지 않는다 | library prep 효과를 분리함 |\n| 시퀀싱 lane에도 두 집단을 함께 넣음 | lane 효과가 두 집단에 같다 | 시퀀싱 단계 batch를 분리함 |\n| 처리일·batch·lane을 기록해 분석에 넣음 | batch 효과를 따로 추정할 수 있다 | 남은 기술 변이 보정 (보강 설명) |\n\n**(ii) 이상 시료와 replicate 수**\n- 슬라이드는 biological replicate 사이 상관이 0.9보다 높을 것을 권장한다(week7 p17). 0.82는 권장값보다 낮다.\n- 그러나 0.9는 보편적인 합격선이 아니다. 상관이 낮다고 자동으로 빼지 않는다. 오염·품질·배치 효과를 확인해 판단한다(필기 W7-1).\n- replicate는 **최소 두 개 이상**이다. replicate를 더 두면 이상 시료를 찾아 뺄 수 있다(week7 p17).\n- 필요한 수는 effect size, 집단 내 변이, 허용할 위양성 수준으로 정한다. biological variance를 먼저 재고 수를 정한다. 48-replicate 효모 연구에서 replicate가 3개면 많은 도구가 DEG의 20–40%만 찾았다. 뇌 같은 임상 조직은 다양성이 커서 훨씬 많이 필요하다(week7 p17).\n\n(week7 p17, p37, 필기 W7-1)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "(i) 집단과 batch가 완전히 겹쳐(confounding) 생물학적 차이와 batch effect를 구분할 수 없음"
+      },
+      {
+       "pts": 1.5,
+       "text": "(i) 각 추출일·library batch(·lane)에 AD와 대조군을 고르게 섞는 balanced design을 표로 제시"
+      },
+      {
+       "pts": 1.5,
+       "text": "(ii) 0.9 권장값보다 낮지만 자동 제거하지 않고 오염·품질·배치를 확인해 판단"
+      },
+      {
+       "pts": 1.5,
+       "text": "(ii) 최소 2개 이상, effect size·집단 내 변이·위양성 수준·biological variance로 결정, 임상 조직은 더 많이"
+      }
+     ],
+     "mistakes": [
+      "batch effect를 시퀀싱 깊이를 늘려 없앤다고 씀",
+      "상관 0.9 미만 시료는 무조건 제거한다고 씀",
+      "replicate는 2개면 항상 충분하다고 씀"
+     ]
+    },
+    {
+     "id": "B4c",
+     "label": "(c)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "RNA-SeQC reports the strand specificity (percentage of sense-derived reads for read 1 / read 2) of two libraries: library P gives 50.4% / 49.6% and library Q gives 98.9% / 1.1%.\n(i) Which library is strand-specific? (ii) Why does the lecture recommend stranded RNA-seq? (iii) Explain how the dUTP method preserves strand information.",
+     "prompt_ko": "RNA-SeQC가 두 라이브러리의 strand specificity(read 1 / read 2의 sense 유래 read 비율)를 보고했다: 라이브러리 P는 50.4% / 49.6%, 라이브러리 Q는 98.9% / 1.1%다.\n(i) 어느 라이브러리가 strand-specific인가? (ii) 강의는 왜 stranded RNA-seq을 권장하는가? (iii) dUTP 방식이 가닥 정보를 어떻게 보존하는지 설명하라.",
+     "model_answer": "**(i) Q가 stranded 라이브러리다.**\n- non-stranded 프로토콜은 50%/50%를 낸다. strand-specific 프로토콜은 보통 99%/1% 또는 1%/99%를 낸다(week7 p50). P는 non-stranded다.\n\n**(ii) stranded를 권장하는 이유**\n- strand 정보가 없으면 **antisense RNA와 새 RNA(novel RNA)를 찾기 어렵다**. sense RNA의 발현 측정도 부정확해진다(week7 p32).\n- 서로 겹치는 유전자, lncRNA와 겹치는 유전자에서 더 정확한 데이터를 얻는다(week7 p32).\n- 이 방법의 strand 정보 정확도는 약 97–98%다(week7 p32).\n\n**(iii) dUTP 방식**\n1. random hexamer로 1st strand cDNA를 합성한다. Actinomycin D로 DNA 의존 합성을 막는다.\n2. 2nd strand를 dTTP 대신 **dUTP**로 합성한다.\n3. end repair, A-tailing, adapter ligation을 한다.\n4. PCR 전에 uracil DNA glycosylase가 uracil을 잘라 표지된 가닥을 분해한다. 또는 PCR polymerase가 dUTP 가닥을 읽지 못한다.\n5. 그래서 **1st strand만 증폭**된다. read의 방향이 원래 RNA 가닥을 알려 준다.\n- 슬라이드는 dUTP 방식을 coverage가 고른 가장 효과적인 방법이라고 했다(week7 p33).\n\n(week7 p32–34, p50)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "(i) Q가 stranded, 근거 50/50 vs 99/1"
+      },
+      {
+       "pts": 2,
+       "text": "(ii) antisense·novel RNA 식별, sense 발현 정확도, 겹치는 유전자·lncRNA (두 가지 이상이면 만점)"
+      },
+      {
+       "pts": 2,
+       "text": "(iii) 2nd strand에 dUTP를 넣고 PCR 전에 분해(UDG) 또는 증폭 불가하여 1st strand만 증폭됨"
+      }
+     ],
+     "mistakes": [
+      "50%/50%를 '두 가닥을 고르게 잘 읽은 좋은 라이브러리'로 해석함",
+      "dUTP를 1st strand에 넣는다고 씀",
+      "stranded 라이브러리는 poly(A) selection과 같은 말이라고 씀"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B5",
+   "title": "Chromatin signatures of regulatory elements: poised enhancers and super-enhancers",
+   "topic": "c9 후성유전체",
+   "points": 20,
+   "suggested_min": 27,
+   "intro_en": "ChIP-seq was performed in mouse embryonic stem (ES) cells. Signals at four regions (+ = enriched, − = not enriched):\n\n| Region | Location | H3K4me3 | H3K4me1 | H3K27ac | H3K27me3 |\n|---|---|---|---|---|---|\n| R1 | at a TSS | + (strong) | weak at the TSS, flanking peaks | + | − |\n| R2 | 45 kb from the nearest TSS | − | + (strong) | + | − |\n| R3 | 120 kb from the nearest TSS | − | + (strong) | − | + |\n| R4 | 300 kb from the nearest TSS; an active enhancer in liver | − | − | − | + |",
+   "intro_ko": "생쥐 배아줄기(ES) 세포에서 ChIP-seq을 했다. 네 영역의 신호다(+ = 농축됨, − = 농축 안 됨):\n\n| 영역 | 위치 | H3K4me3 | H3K4me1 | H3K27ac | H3K27me3 |\n|---|---|---|---|---|---|\n| R1 | TSS 위 | + (강함) | TSS에서 약하고 양옆에 봉우리 | + | − |\n| R2 | 가장 가까운 TSS에서 45 kb | − | + (강함) | + | − |\n| R3 | 가장 가까운 TSS에서 120 kb | − | + (강함) | − | + |\n| R4 | 가장 가까운 TSS에서 300 kb, 간(liver)에서는 활성 enhancer | − | − | − | + |",
+   "parts": [
+    {
+     "id": "B5a",
+     "label": "(a)",
+     "type": "short",
+     "points": 6,
+     "prompt_en": "Classify R1–R4 (active promoter, active enhancer, poised enhancer, or repressed enhancer) and give the key mark(s) that justify each call.",
+     "prompt_ko": "R1–R4를 분류하라(active promoter, active enhancer, poised enhancer, repressed enhancer 중). 각 판정의 근거가 되는 핵심 표지를 쓰라.",
+     "model_answer": "| 영역 | 판정 | 근거 |\n|---|---|---|\n| R1 | **active promoter** | TSS 위에 H3K4me3가 강하다. H3K4me1은 TSS 양옆으로 갈라진 bimodal 분포다. H3K27ac가 있다. |\n| R2 | **active enhancer** | 원거리에서 H3K4me1이 강하고 H3K4me3가 없다. H3K27ac가 있다. |\n| R3 | **poised enhancer** | H3K4me1이 강하고 H3K27ac가 없다. H3K27me3도 있다. |\n| R4 | **repressed enhancer** | enhancer 요소지만 이 세포에서는 H3K27me3만 있다. |\n\n- enhancer와 promoter는 H3K4me1과 H3K4me3로 가른다. promoter는 H3K4me3가 강하다. enhancer는 H3K4me1이 강하고 H3K4me3가 결핍된다(week9_10 p35–36).\n- enhancer의 active와 poised는 **H3K27ac**로 가른다. poised는 H3K4me1+ H3K27ac−다(week9_10 p43–44). p42 그림에서 poised에는 H3K27me3와 PRC2도 있다.\n- repressed enhancer는 PRC2와 H3K27me3만 있고 표적 유전자가 꺼져 있다(week9_10 p42).\n- 이런 표지는 조절 요소 **후보**를 알려 준다. 기능과 표적 유전자의 확정에는 추가 근거가 필요하다(필기 W10).\n\n(week9_10 p34–36, p42–44, 필기 W10)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "R1 active promoter + H3K4me3 강함(H3K4me1 bimodal, H3K27ac)"
+      },
+      {
+       "pts": 1.5,
+       "text": "R2 active enhancer + H3K4me1+ H3K4me3− H3K27ac+"
+      },
+      {
+       "pts": 1.5,
+       "text": "R3 poised enhancer + H3K4me1+ H3K27ac− (H3K27me3)"
+      },
+      {
+       "pts": 1.5,
+       "text": "R4 repressed enhancer + H3K27me3만 있음"
+      }
+     ],
+     "mistakes": [
+      "R3를 H3K4me1이 있으니 active enhancer로 판정함 (활성 여부는 H3K27ac로 가른다)",
+      "R1을 H3K27ac가 있으니 enhancer로 판정함 (H3K27ac는 promoter에도 있다)",
+      "H3K27me3를 활성 표지로 착각함"
+     ]
+    },
+    {
+     "id": "B5b",
+     "label": "(b)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "(i) Describe how the lecture's evidence (Creyghton et al., 2010) established H3K27ac as the mark that separates active from poised enhancers. (ii) What is a potential role of poised enhancers such as R3? (iii) Design an experiment to test whether R3 becomes active specifically during neural differentiation. Present it as a table (condition | expected result | what it tests).",
+     "prompt_ko": "(i) 강의의 근거(Creyghton et al., 2010)가 H3K27ac를 active와 poised enhancer를 가르는 표지로 어떻게 확립했는지 설명하라. (ii) R3 같은 poised enhancer의 가능한 역할은 무엇인가? (iii) R3가 신경 분화 때 특이적으로 활성화되는지 확인하는 실험을 설계하라. 표(조건 | 기대 결과 | 확인하려는 것)로 제시하라.",
+     "model_answer": "**(i) H3K27ac가 활성 표지인 근거**\n1. mES 세포에서 H3K4me1+, H3K4me3−인 putative enhancer 25,036개를 찾았다.\n2. 이를 H3K27ac 유무로 나눴다.\n3. 근처 유전자의 발현을 비교했다. H3K4me1+ H3K27ac+ 근처 유전자의 발현이 H3K4me1+ H3K27ac− 근처보다 높았다.\n4. 그래서 H3K27ac가 붙은 enhancer를 **active enhancer**로 본다(week9_10 p43).\n\n**(ii) poised enhancer의 역할**\n- poised enhancer는 지금은 꺼져 있지만 **미리 표시된(pre-marked)** enhancer다.\n- mES 세포의 poised enhancer는 분화 과정에서 활성 enhancer가 될 수 있다. ES 세포에서 H3K4me1만 있던 enhancer가 신경 전구세포(NPC)에서는 H3K27ac를 얻는다. liver와 proB에서는 그렇지 않다(week9_10 p44).\n- 신호가 오면 H3K27ac만 얻으면 되므로 빨리 켜진다. 그래서 발생 단계 사이의 **전환이 날카로워진다(sharp transition)**(week9_10 p44 도식, 해석은 추론).\n\n**(iii) 실험 설계**\n\n| 조건 | 기대 결과 | 확인하려는 것 |\n|---|---|---|\n| ES 세포에서 H3K4me1·H3K27ac ChIP-seq | R3에 H3K4me1+, H3K27ac− | 출발 상태가 poised인지 |\n| ES를 NPC로 분화시킨 뒤 같은 ChIP-seq | R3가 H3K27ac를 얻는다 | 신경 분화 때 active로 바뀌는지 |\n| ES를 다른 계통(예: liver 계통)으로 분화시킨 뒤 같은 ChIP-seq | R3가 H3K27ac를 얻지 않는다 | 활성화가 신경 계통 특이적인지 |\n| 각 세포에서 RNA-seq으로 R3 근처 유전자 발현 측정 | NPC에서만 근처 유전자 발현이 오른다 | H3K27ac 획득이 발현과 함께 가는지 |\n\n- 같은 ES 세포에서 출발하므로 유전체 서열은 같고 세포 상태만 다르다(보강 설명). 표적 유전자 확정에는 추가 근거가 필요하다(필기 W10).\n\n(week9_10 p42–44, 필기 W10)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "(i) H3K4me1+ H3K4me3− enhancer를 H3K27ac 유무로 나눠 근처 유전자 발현이 ac+에서 높음을 보임"
+      },
+      {
+       "pts": 2,
+       "text": "(ii) 미리 표시된 enhancer가 분화 때 H3K27ac를 얻어 활성화(ES의 poised가 NPC에서 활성) + 빠르고 날카로운 전환"
+      },
+      {
+       "pts": 3,
+       "text": "(iii) ES vs NPC vs 다른 계통 비교, H3K27ac(·H3K4me1) ChIP-seq과 근처 유전자 발현을 표로 제시 (대조 계통 없으면 2점)"
+      }
+     ],
+     "mistakes": [
+      "poised enhancer에는 TF가 전혀 없다고 씀 (p42 그림에는 p300과 TF가 있다)",
+      "poised enhancer를 영구히 꺼진 enhancer로 설명함",
+      "실험 설계에서 다른 계통 대조 없이 NPC만 봄"
+     ]
+    },
+    {
+     "id": "B5c",
+     "label": "(c)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "(i) Describe how super-enhancers are identified from an H3K27ac (or Med1) ChIP-seq dataset, and explain why nearby enhancers are stitched before ranking. (ii) Give two quantitative properties that distinguish super-enhancers from typical enhancers in mouse ES cells. (iii) Why are super-enhancers important? Name genes you would expect near the top-ranked super-enhancers in ES cells.",
+     "prompt_ko": "(i) H3K27ac(또는 Med1) ChIP-seq 데이터에서 super-enhancer를 찾는 방법을 설명하고, 줄 세우기 전에 가까운 enhancer를 이어 붙이는(stitch) 이유를 쓰라. (ii) 생쥐 ES 세포에서 super-enhancer를 일반 enhancer와 구별하는 정량적 성질 두 가지를 쓰라. (iii) super-enhancer는 왜 중요한가? ES 세포에서 상위 super-enhancer 근처에 있을 것으로 예상하는 유전자를 쓰라.",
+     "model_answer": "**(i) 찾는 방법**\n1. H3K27ac(또는 Med1) ChIP-seq으로 enhancer peak를 찾는다.\n2. 서로 가까운 enhancer를 묶어 **stitched enhancer** 하나로 만든다.\n3. stitched enhancer를 ChIP-seq 신호로 정렬한다.\n4. 신호가 매우 강한 소수를 super-enhancer로 지정한다. 기준선은 순위–신호 곡선의 기울기가 1이 되는 지점이다(week9_10 p48).\n- stitching을 먼저 하는 이유: super-enhancer의 또 다른 핵심 특징은 **넓게 퍼진(broader) 성질**이다(week9_10 p48). 구성 enhancer를 따로 세면 각각의 신호는 일반 enhancer와 비슷해 보일 수 있다. 묶어야 넓은 구간 전체의 신호를 잴 수 있다.\n\n**(ii) 정량적 성질 (mouse ES)**\n- 길이: 수십 kb에 걸친다. 중앙값은 약 8.7 kb로 일반 enhancer의 약 0.7 kb보다 한 자릿수 길다(week9_10 p47).\n- 신호: total signal이 Med1 28배, H3K27ac 26배다(week9_10 p47).\n- 개수: super-enhancer 231개, 일반 enhancer 8,563개다. 소수다(week9_10 p47).\n\n**(iii) 중요성**\n- super-enhancer는 그 세포의 **정체성을 정하는 유전자(cell-identity gene)**를 강하게 켠다. 세포 유형마다 super-enhancer가 붙은 유전자가 다르다(week9_10 p49).\n- ES 세포의 상위 super-enhancer 근처에는 **Oct4, Sox2, Nanog**, Klf4, Esrrb, Prdm14 같은 다능성 유전자가 있다(week9_10 p46).\n- 출처 논문 제목이 \"Super-Enhancers in the Control of Cell Identity and Disease\"다. 질병과도 이어진다(week9_10 p46).\n\n(week9_10 p46–49)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "(i) peak 찾기, stitching, 신호로 정렬, 기울기 1 지점 위 소수를 지정하는 순서"
+      },
+      {
+       "pts": 1,
+       "text": "(i) stitching 이유: super-enhancer의 넓게 퍼진 성질"
+      },
+      {
+       "pts": 2,
+       "text": "(ii) 길이(8.7 kb vs 0.7 kb)·신호(Med1 28×, H3K27ac 26×)·개수(231 vs 8,563) 중 두 가지"
+      },
+      {
+       "pts": 2,
+       "text": "(iii) cell-identity gene을 강하게 켬 + Oct4·Sox2·Nanog 등 예시"
+      }
+     ],
+     "mistakes": [
+      "정렬한 뒤에 stitching한다고 순서를 바꿔 씀",
+      "super-enhancer를 H3K4me3 신호로 찾는다고 씀",
+      "super-enhancer가 housekeeping 유전자를 주로 켠다고 씀"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B6",
+   "title": "Hi-C and A/B compartments",
+   "topic": "c13 Hi-C",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "",
+   "intro_ko": "",
+   "parts": [
+    {
+     "id": "B6a",
+     "label": "(a)",
+     "type": "short",
+     "points": 4,
+     "prompt_en": "List the experimental steps of Hi-C in order, and explain the roles of biotin and streptavidin. What does this allow Hi-C to do that 3C cannot?",
+     "prompt_ko": "Hi-C의 실험 단계를 순서대로 쓰고, biotin과 streptavidin의 역할을 설명하라. 이 덕분에 Hi-C가 3C와 달리 할 수 있는 것은 무엇인가?",
+     "model_answer": "**단계**\n1. Crosslink: 핵 안에서 가까이 있던 DNA와 단백질을 고정한다.\n2. 제한효소로 자른다(예: HindIII).\n3. 잘린 끝을 메우면서 biotin이 달린 뉴클레오타이드를 넣는다.\n4. 공간적으로 가까운 두 끝을 잇는다(ligation). 접합부에 biotin이 남는다.\n5. 고정을 풀고 DNA를 정제해 짧게 자른다. streptavidin 비드로 biotin이 든 조각을 모은다.\n6. paired-end로 양 끝을 읽어 어느 두 구간이 연결되었는지 지도에 붙인다.\n\n**역할**\n- **biotin**은 연결부(ligation junction)를 표시한다.\n- **streptavidin**은 biotin을 강하게 잡아 연결부가 든 조각만 농축한다.\n\n**3C와의 차이**\n- 3C는 미리 정한 두 구간 A·B에 맞춘 PCR로 접촉을 확인한다. Hi-C는 연결부를 농축해 대량 시퀀싱하므로 **유전체 전반의 구간 쌍(all-vs-all)**의 접촉을 한 번에 얻는다.\n\n(week14 p5, 필기 W14-1)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "crosslink, 절단, biotin fill-in, ligation, shear·pull-down, paired-end sequencing 순서 (순서 오류 하나면 0.5점 감점)"
+      },
+      {
+       "pts": 1.5,
+       "text": "biotin은 연결부 표시, streptavidin은 연결부 조각 농축"
+      },
+      {
+       "pts": 1,
+       "text": "3C는 정한 구간 쌍의 PCR, Hi-C는 유전체 전체 접촉 쌍"
+      }
+     ],
+     "mistakes": [
+      "biotin을 항체 대신 단백질을 잡는 표지로 설명함",
+      "ligation 전에 shear·pull-down을 한다고 순서를 바꿈",
+      "Hi-C도 미리 정한 구간에 맞춘 PCR로 검출한다고 씀"
+     ]
+    },
+    {
+     "id": "B6b",
+     "label": "(b)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "(i) Why is the diagonal of a raw Hi-C contact map always the strongest, and why is the map converted to observed/expected before looking for compartments? (ii) After this normalization, a strong plaid (checkerboard) pattern appears far from the diagonal. What does the pattern indicate, and what is its biological meaning? (iii) What independent experiment supported that this pattern reflects real spatial organization, and what did it show?",
+     "prompt_ko": "(i) 원래 Hi-C contact map의 대각선은 왜 항상 가장 진한가? compartment를 찾기 전에 왜 observed/expected로 바꾸는가? (ii) 이 보정 뒤 대각선에서 먼 곳에 뚜렷한 체크무늬(plaid pattern)가 나타났다. 이 무늬는 무엇을 뜻하고, 생물학적 의미는 무엇인가? (iii) 이 무늬가 실제 공간 배치라는 것을 뒷받침한 독립 실험은 무엇이고, 무엇을 보였는가?",
+     "model_answer": "**(i) 대각선과 거리 보정**\n- 서열상 가까운 구간일수록 원래 자주 닿는다. 그래서 대각선 근처가 압도적으로 진하다(week14 p19 Observed).\n- observed/expected는 각 칸을 같은 서열 거리에서 기대되는 접촉 수로 나눈다. 서열상 가까워서 생긴 접촉을 걷어 내야 거리와 무관한 접촉 패턴이 보인다(계산 방식의 설명은 보강 설명).\n\n**(ii) plaid pattern의 뜻**\n- 서열상 떨어진 구간끼리 접촉이 더 많다는 뜻이다. 4구간 모형에서는 1과 3, 2와 4 사이 접촉이 그 사이 구간보다 많다(week14 p17).\n- 생물학적 의미는 유전체가 공간적으로 **두 부분(compartment A와 B)**으로 나뉜다는 것이다(week14 p17).\n- A와 B 구간은 염색체를 따라 여러 번 번갈아 나온다. 그래서 블록 두 개가 아니라 바둑판 무늬가 된다.\n\n**(iii) 3D-FISH 검증**\n- chr14의 locus 네 개(L1–L4)를 골라 3D-FISH로 거리를 쟀다. L1·L3는 A, L2·L4는 B다(week14 p20).\n- 서열상 사이에 있는 다른 compartment의 locus보다, 서열상 더 먼 **같은 compartment의 locus가 공간적으로 더 가까웠다**.\n- 슬라이드 결론은 \"The loci in the same compartment showed spatial proximity\"다. compartment A는 euchromatin, B는 heterochromatin이다(week14 p20).\n\n(week14 p17, p19–20)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "(i) 서열상 가까울수록 접촉이 많아 대각선이 진함 + O/E로 거리 효과를 걷어 냄"
+      },
+      {
+       "pts": 2,
+       "text": "(ii) 떨어진 같은 종류 구간끼리 접촉이 많음(1–3, 2–4) + 유전체가 compartment A/B 두 부분으로 나뉨"
+      },
+      {
+       "pts": 1.5,
+       "text": "(iii) 3D-FISH로 같은 compartment locus끼리 서열상 더 멀어도 공간적으로 더 가까움을 보임"
+      }
+     ],
+     "mistakes": [
+      "contact map의 색을 두 구간 사이의 물리적 거리로 해석함 (색은 접촉 빈도다)",
+      "plaid pattern을 TAD로 착각함 (TAD는 대각선 위의 블록이다)",
+      "두 compartment면 지도가 큰 블록 두 개로 나뉜다고 씀"
+     ]
+    },
+    {
+     "id": "B6c",
+     "label": "(c)",
+     "type": "long",
+     "points": 6,
+     "prompt_en": "PCA was applied to the Pearson correlation matrix of an observed/expected Hi-C map. The first eigenvector $v$ for six consecutive 1-Mb bins is:\n\n| Bin | 1 | 2 | 3 | 4 | 5 | 6 |\n|---|---|---|---|---|---|---|\n| $v_i$ | +0.45 | +0.40 | −0.42 | −0.38 | +0.41 | −0.39 |\n| Gene density | low | low | high | high | low | high |\n| H3K27ac signal | low | low | high | high | low | high |\n\nThe matrix is approximated as $A_{ij}\\approx s\\,v_iv_j$ with $s>0$.\n(i) Using this approximation, predict whether bins 1 and 5, bins 1 and 3, and bins 3 and 4 have higher or lower interaction. (ii) Group the six bins into two compartments. (iii) Which group is compartment A? Explain why the sign of $v$ alone cannot answer this.",
+     "prompt_ko": "observed/expected Hi-C 지도의 Pearson 상관 행렬에 PCA를 했다. 연속된 1-Mb bin 여섯 개의 첫 eigenvector $v$는 다음과 같다:\n\n| Bin | 1 | 2 | 3 | 4 | 5 | 6 |\n|---|---|---|---|---|---|---|\n| $v_i$ | +0.45 | +0.40 | −0.42 | −0.38 | +0.41 | −0.39 |\n| 유전자 밀도 | 낮음 | 낮음 | 높음 | 높음 | 낮음 | 높음 |\n| H3K27ac 신호 | 낮음 | 낮음 | 높음 | 높음 | 낮음 | 높음 |\n\n행렬은 $s>0$일 때 $A_{ij}\\approx s\\,v_iv_j$로 근사된다.\n(i) 이 근사로 bin 1과 5, bin 1과 3, bin 3과 4의 접촉이 높은지 낮은지 예측하라. (ii) 여섯 bin을 두 compartment로 나눠라. (iii) 어느 무리가 compartment A인가? $v$의 부호만으로는 왜 답할 수 없는지 설명하라.",
+     "model_answer": "**(i) 부호의 곱으로 예측한다.**\n- $v$는 $\\lVert s\\,vv^T-A\\rVert$를 가장 작게 하는 벡터다. 그래서 $A_{ij}\\approx s\\,v_iv_j$다(week14 p19).\n- 부호가 같으면 곱이 양수다. 접촉이 많다. 부호가 다르면 곱이 음수다. 접촉이 적다(week14 p19).\n\n| 쌍 | $s\\,v_iv_j$ | 예측 |\n|---|---|---|\n| bin 1–5 | $s(0.45)(0.41)=+0.18s$ | **높은 접촉** |\n| bin 1–3 | $s(0.45)(-0.42)=-0.19s$ | **낮은 접촉** |\n| bin 3–4 | $s(-0.42)(-0.38)=+0.16s$ | **높은 접촉** |\n\n- bin 1과 5는 서열상 4 Mb 떨어져 있지만 같은 무리라 접촉이 많다.\n\n**(ii) 두 무리**\n- $v>0$: bin 1, 2, 5\n- $v<0$: bin 3, 4, 6\n\n**(iii) compartment A는 bin 3, 4, 6이다.**\n- 이 무리는 유전자 밀도와 H3K27ac 신호가 높다. 활성 염색질(euchromatin)의 성질이므로 A로 부른다(week14 p20). 유전자 밀도·활성 표지를 기준으로 삼는 관례는 보강 설명이다.\n- $-v$도 똑같이 PCA의 해다. $s(-v)(-v)^T=s\\,vv^T$이므로 부호를 모두 뒤집어도 근사가 같다(보강 설명). 그래서 부호 자체에는 A/B 뜻이 없다.\n- 필기도 PC 점수의 양수·음수만으로 이름이 자동으로 정해지지 않고, 활성 상태 같은 정보를 함께 참고해 A/B 이름을 붙인다고 적었다(필기 W14-1).\n- 이 예에서는 PC1이 음수인 무리가 A다.\n\n(week14 p19–20, 필기 W14-1)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "(i) 1–5 높음, 1–3 낮음, 3–4 높음을 부호 곱으로 설명 (하나 틀리면 1점)"
+      },
+      {
+       "pts": 1.5,
+       "text": "(ii) {1,2,5}와 {3,4,6}으로 나눔"
+      },
+      {
+       "pts": 1.5,
+       "text": "(iii) 유전자 밀도·H3K27ac가 높은 {3,4,6}이 A"
+      },
+      {
+       "pts": 1,
+       "text": "(iii) −v도 같은 해라 부호는 임의이고 활성 정보로 이름을 붙인다는 설명"
+      }
+     ],
+     "mistakes": [
+      "PC1이 양수인 bin 1, 2, 5를 자동으로 compartment A라고 답함",
+      "서열상 가까운 bin 1과 3이 더 많이 접촉한다고 예측함",
+      "PC1 값을 핵 안의 실제 공간 좌표로 해석함"
+     ]
+    }
+   ]
+  }
+ ]
+});
+</script>
+<script id="exam-data-C">
+window.MOCK_EXAM_ADD({
+ "id": "C",
+ "title": "모의고사 C",
+ "subtitle": "유전자 주석·Sanger · AVITI·Phred · VCF·BED 좌표 · RPKM·TPM·정규화 · cross-correlation·IDR · TAD·enhancer hijacking",
+ "duration_min": 135,
+ "questions": [
+  {
+   "id": "C1",
+   "title": "유전자 주석(RefSeq·GENCODE)과 Sanger 방향 읽기",
+   "topic": "c3 유전자 주석·Sanger",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "",
+   "intro_ko": "",
+   "parts": [
+    {
+     "id": "C1a",
+     "label": "(a)",
+     "type": "short",
+     "points": 4,
+     "prompt_en": "For each RefSeq accession below, state (i) the type of molecule or region it describes and, for the three transcript accessions, (ii) whether it is a curated record or a predicted model. Then explain what the number after the dot (e.g., `.4`) means and why it should be reported.\n\n> `NM_000123.4` · `XM_011529876.2` · `NR_045678.1` · `NG_008720.1`",
+     "prompt_ko": "아래 RefSeq accession 각각에 대해 (i) 어떤 분자 또는 영역을 나타내는지 쓰고, 전사체 accession 세 개에 대해서는 (ii) curated(검토된) 기록인지 predicted(예측) 모델인지 쓰시오. 그리고 점 뒤의 숫자(예: `.4`)가 무엇을 뜻하며 왜 함께 보고해야 하는지 설명하시오.\n\n> `NM_000123.4` · `XM_011529876.2` · `NR_045678.1` · `NG_008720.1`",
+     "model_answer": "| accession | 분자 | curated 또는 predicted |\n|---|---|---|\n| `NM_000123.4` | 단백질 암호 mRNA 전사체 | **curated**(보통 전문가 검토) |\n| `XM_011529876.2` | 단백질 암호 mRNA 전사체 | **predicted model**(유전체 서열에서 계산으로 유도) |\n| `NR_045678.1` | 비암호(non-protein-coding) RNA 전사체 | curated |\n| `NG_008720.1` | 불완전한 genomic 영역(incomplete genomic region). RefSeqGene 기준 서열에 쓴다 | 전사체가 아니므로 묻지 않음 |\n\n- 전사체 기록에서 NM_, NR_는 curated이고 XM_는 유전체 서열에서 유도한 predicted 모델이다.\n- 끝 글자 M은 mRNA, R은 비암호 RNA, G는 genomic 영역이다.\n- 점 뒤 숫자는 **version**이다. 서열이 조금이라도 바뀌면 version이 올라간다. 그래서 서열을 정확히 가리키려면 accession과 version을 함께 써야 한다.\n\n(week3 p14–16)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "네 accession의 분자 종류(NM_·XM_ mRNA, NR_ 비암호 RNA, NG_ genomic 영역): 각 0.5점"
+      },
+      {
+       "pts": 1,
+       "text": "세 전사체의 curated와 predicted 구분(XM_만 predicted): 모두 맞으면 1점, 하나 틀리면 0.5점"
+      },
+      {
+       "pts": 1,
+       "text": "점 뒤 숫자가 version이고 서열이 바뀌면 올라가므로 accession과 함께 보고해야 함: 1점"
+      }
+     ],
+     "mistakes": [
+      "NR_를 단백질(protein) accession으로 봄(단백질은 NP_다)",
+      "XM_도 curated mRNA라고 답함",
+      "NG_를 완전한 염색체(NC_)와 혼동함"
+     ]
+    },
+    {
+     "id": "C1b",
+     "label": "(b)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "In the UCSC Genome Browser, a gene shows 9 transcript models in the GENCODE Comprehensive track but only 3 in the RefSeq curated track (NM_ and NR_ records only). Explain why the two annotations differ, and explain why GENCODE both removes existing protein-coding genes and adds new ones between releases.",
+     "prompt_ko": "UCSC Genome Browser에서 어떤 유전자가 GENCODE Comprehensive 트랙에는 전사체 모델 9개, RefSeq curated 트랙(NM_와 NR_ 기록만)에는 3개로 나온다. 두 주석이 왜 다른지 설명하고, GENCODE가 release마다 기존 단백질 암호 유전자를 지우기도 하고 새로 더하기도 하는 이유를 설명하시오.",
+     "model_answer": "**두 주석이 다른 이유**\n\n- GENCODE는 Ensembl의 자동 주석(automated annotation)과 HAVANA의 수작업 주석(manual annotation)을 합쳐 만든다.\n- GENCODE Comprehensive는 모든 전사체를 담는다. 그래서 유전자당 전사체 수, 고유 exon 수, 유전체 coverage가 가장 크다.\n- RefSeq은 INSDC 자료에서 골라 만든 비중복(non-redundant) 기준 서열이다. curated 기록(NM_, NR_)만 보면 더 보수적이다.\n- 그래서 같은 유전자라도 GENCODE에는 있고 RefSeq curated 트랙에는 없는 전사체가 생긴다.\n\n**지우는 이유**\n\n- 보존·상동성 근거가 없는 orphan ORF는 더 이상 단백질 암호 유전자로 두지 않는다.\n- pseudogene(위유전자)은 전사되고 꽤 긴 ORF를 유지할 수 있다. 그래서 계산 파이프라인이 위유전자를 단백질 암호 유전자로 잘못 부른다.\n\n**더하는 이유**\n\n- 특정 세포 유형에서만 발현되어 전에는 못 본 유전자가 새 전사체 데이터로 확인된다.\n- proteomics 데이터가 번역 영역을 확인한다.\n- 진화 분석이 단백질 암호 진화의 흔적을 가진 작은 CDS를 찾는다.\n\n이 때문에 버전마다 유전자 목록이 바뀐다. 분석 결과에는 주석 이름과 버전을 함께 적어야 한다(보강 설명).\n\n(week3 p19–24)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "GENCODE(자동 + 수작업, Comprehensive는 모든 전사체)와 RefSeq curated(비중복, 보수적)의 차이: 각 1점"
+      },
+      {
+       "pts": 1.5,
+       "text": "지우는 이유: orphan ORF(근거 없는 예측) 0.5점 + pseudogene 오분류 1점"
+      },
+      {
+       "pts": 1.5,
+       "text": "더하는 이유: 세포 특이적 발현, 새 전사체 데이터, proteomics, 작은 CDS의 진화 흔적 중 두 가지 이상 1.5점, 한 가지 0.5점"
+      }
+     ],
+     "mistakes": [
+      "RefSeq이 더 최신이라 전사체가 적다고 답함(차이는 포함 기준이다)",
+      "GENCODE가 단백질 암호 유전자를 지우는 이유를 '시퀀싱 오류'라고만 씀",
+      "pseudogene은 전사되지 않는다고 생각함"
+     ]
+    },
+    {
+     "id": "C1c",
+     "label": "(c)",
+     "type": "long",
+     "points": 6,
+     "prompt_en": "A double-stranded template has the sense strand `5′-GCATTCAGGTACTG-3′`. Sanger reactions are run separately with a forward primer (anneals to the 3′ end of the antisense strand) and a reverse primer (anneals to the 3′ end of the sense strand). Ignore the primer sequences and treat the shown 14 bases as the newly synthesized region.\n\nList, in the 5′→3′ direction, all fragments that are terminated by a ddNTP in a vial containing **ddTTP**, for the forward primer and for the reverse primer separately. Briefly explain the rule you used.",
+     "prompt_ko": "이중 가닥 주형의 sense 가닥이 `5′-GCATTCAGGTACTG-3′`이다. Forward primer(antisense 가닥의 3′ 끝에 결합)와 reverse primer(sense 가닥의 3′ 끝에 결합)로 Sanger 반응을 따로 한다. primer 서열은 무시하고, 보인 14개 염기를 새로 합성되는 구간으로 본다.\n\n**ddTTP**가 든 용기에서 ddNTP로 끝나는 조각을 forward primer와 reverse primer 각각에 대해 모두 5′→3′ 방향으로 쓰시오. 사용한 규칙을 간단히 설명하시오.",
+     "model_answer": "**규칙**\n\n1. 새 가닥은 항상 5′에서 3′ 방향으로 자란다.\n2. ddTTP 용기에서는 새 가닥에 T가 들어가는 자리마다 일부 분자가 ddT로 끝난다. 주형 가닥에서는 A의 맞은편이다.\n3. forward 새 가닥은 antisense에 상보적이므로 sense와 같은 서열이다. `5′-GCATTCAGGTACTG-3′`\n4. reverse 새 가닥은 sense의 역상보(reverse complement)다. `5′-CAGTACCTGAATGC-3′`\n\n**forward primer** (T는 4, 5, 10, 13번째)\n\n- `5′-GCAT-3′`\n- `5′-GCATT-3′`\n- `5′-GCATTCAGGT-3′`\n- `5′-GCATTCAGGTACT-3′`\n\n**reverse primer** (T는 4, 8, 12번째)\n\n- `5′-CAGT-3′`\n- `5′-CAGTACCT-3′`\n- `5′-CAGTACCTGAAT-3′`\n\n전체 길이 산물(forward는 G, reverse는 C로 끝남)은 ddT로 끝나지 않으므로 목록에 넣지 않는다.\n\n(week3 p34–37, p40 · 필기 W3-2)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "규칙: 새 가닥 5′→3′ 합성 0.5점 + 새 가닥에 T가 들어가는 자리(주형의 A 맞은편)에서 종결 1점"
+      },
+      {
+       "pts": 2,
+       "text": "forward 조각 4개: 각 0.5점(G로 끝나는 조각이나 전체 길이 산물을 넣으면 하나당 0.5점 감점, 최저 0점)"
+      },
+      {
+       "pts": 0.5,
+       "text": "reverse 새 가닥을 역상보 `5′-CAGTACCTGAATGC-3′`로 바르게 씀"
+      },
+      {
+       "pts": 2,
+       "text": "reverse 조각 3개: CAGT 0.5점, CAGTACCT 0.5점, CAGTACCTGAAT 1점"
+      }
+     ],
+     "mistakes": [
+      "reverse 새 가닥을 antisense를 왼쪽부터 읽은 CGTAAGTCCATGAC로 씀",
+      "주형(sense) 가닥의 T 자리에서 끝난다고 보아 reverse 쪽 조각을 sense 서열로 만듦",
+      "ddT로 끝나지 않는 전체 길이 산물을 ddT 조각에 넣음"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "title": "AVITI avidity 화학과 Phred 정확도",
+   "topic": "c6 시퀀싱 플랫폼",
+   "points": 20,
+   "suggested_min": 27,
+   "intro_en": "",
+   "intro_ko": "",
+   "parts": [
+    {
+     "id": "C2a",
+     "label": "(a)",
+     "type": "short",
+     "points": 6,
+     "prompt_en": "(i) A base call has an error probability of $5\\times10^{-5}$. What is its Phred quality score $Q$? (ii) A human genome (3 Gb) is sequenced to 40X. If every base had exactly Q30, how many erroneous bases would you expect in total? Repeat for Q40, and state how many fold the error count changes. Show formulas and units.",
+     "prompt_ko": "(i) 어떤 염기 판독의 오류 확률이 $5\\times10^{-5}$이다. Phred 품질 점수 $Q$는 얼마인가? (ii) 사람 유전체(3 Gb)를 40X로 시퀀싱한다. 모든 염기가 정확히 Q30이라면 기대되는 오류 염기 수는 모두 몇 개인가? Q40일 때도 구하고, 오류 수가 몇 배 달라지는지 쓰시오. 식과 단위를 쓰시오.",
+     "model_answer": "**(i) Q 구하기**\n\n$$Q=-10\\log_{10}P=-10\\log_{10}(5\\times10^{-5})=-10\\times(-4.30)=43.0$$\n\n답은 **Q43**이다.\n\n**(ii) 오류 염기 수**\n\n1. 전체 염기 수는 $3\\times10^{9}\\ \\text{bases}\\times40=1.2\\times10^{11}\\ \\text{bases}$다.\n2. Q30의 오류율은 $P=10^{-30/10}=10^{-3}$이다. 기대 오류는 $1.2\\times10^{11}\\times10^{-3}=1.2\\times10^{8}$ bases다.\n3. Q40의 오류율은 $P=10^{-4}$이다. 기대 오류는 $1.2\\times10^{11}\\times10^{-4}=1.2\\times10^{7}$ bases다.\n4. Q가 10 오르면 오류율이 10분의 1이 된다. 그래서 오류 수는 **10배 줄어든다**.\n\n(week6 p14, p24)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "(i) 식 $Q=-10\\log_{10}P$ 1점 + Q ≈ 43 1점"
+      },
+      {
+       "pts": 1,
+       "text": "(ii) 전체 염기 수 1.2 × 10¹¹ bases"
+      },
+      {
+       "pts": 1,
+       "text": "Q30 기대 오류 1.2 × 10⁸ bases"
+      },
+      {
+       "pts": 1,
+       "text": "Q40 기대 오류 1.2 × 10⁷ bases"
+      },
+      {
+       "pts": 1,
+       "text": "Q가 10 오르면 오류가 10배 줄어듦을 씀"
+      }
+     ],
+     "mistakes": [
+      "Q = 10 × log₁₀P처럼 음수 부호를 빼먹어 음수 Q를 얻음",
+      "Q40을 오류율 1/40,000 또는 0.04%로 계산함",
+      "coverage(40X)를 곱하지 않고 3 Gb에만 오류율을 곱함"
+     ]
+    },
+    {
+     "id": "C2b",
+     "label": "(b)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "Element AVITI is named after \"avidity\". Explain (1) what avidity is and how an avidite uses it, and (2) why separating the detection step from the incorporation step improves base calling compared with Illumina SBS.",
+     "prompt_ko": "Element AVITI는 \"avidity\"에서 이름을 따왔다. (1) avidity가 무엇이고 avidite가 이것을 어떻게 이용하는지, (2) 검출(detection) 단계와 연장(incorporation) 단계를 분리하면 Illumina SBS에 비해 왜 염기 판독이 나아지는지 설명하시오.",
+     "model_answer": "**(1) Avidity와 avidite**\n\n- **Avidity(결합활성)**는 여러 개의 독립된 비공유 결합의 세기가 쌓인 전체 결합력이다. 결합 하나는 약해도 전체 상호작용은 강하고 안정하다.\n- avidite의 중심은 형광 표지된 streptavidin core다. streptavidin:biotin 결합으로 linker 여러 개가 붙고, linker 끝에 뉴클레오타이드가 달려 있다.\n- 그래서 avidite 하나가 polony 안의 여러 복사본에 동시에 붙는다(multivalent binding).\n- 1가 표지 뉴클레오타이드는 µM 농도가 필요하고 빨리 떨어진다. avidite는 nM 농도로도 1분 넘는 이미징 동안 떨어짐이 측정되지 않는다. 그래서 신호가 밝고 안정하다.\n\n**(2) 검출과 연장의 분리**\n\n- Illumina SBS에서는 형광 표지 reversible terminator 하나가 끼어들고(연장) 그 자리에서 빛난다(검출). 다음 cycle 전에 염료와 linker를 잘라 내야 한다.\n- AVITI의 Avidity Base Chemistry에서는 avidite가 염기를 읽기만 하고 끼어들지 않는다. 이미징 뒤 avidite를 씻어 낸다.\n- 그다음 표지 없는 3′-blocked 뉴클레오타이드가 한 염기를 붙이고, deblock으로 다음 cycle을 준비한다.\n- 두 일을 다른 분자가 맡으므로 **각 단계를 따로 최적화**할 수 있다. 검출 시약은 밝고 안정된 신호에, 연장 시약은 정확한 한 염기 연장에 맞춘다.\n- 끼어드는 뉴클레오타이드에 염료가 없으므로 DNA에 흔적이 남지 않는다(scarless, 회사 주장). 표지 시약도 적게 쓴다.\n\n(week6 p5–13)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "avidity 정의: 여러 약한 결합이 쌓인 강한 전체 결합력"
+      },
+      {
+       "pts": 1.5,
+       "text": "avidite 구조와 다가 결합: 한 avidite가 polony의 여러 복사본에 동시에 붙음 1점 + 낮은 농도(nM)에서도 안정된 신호 0.5점"
+      },
+      {
+       "pts": 1.5,
+       "text": "Illumina SBS는 표지 terminator 하나가 연장과 검출을 모두 맡고 염료 절단이 필요함"
+      },
+      {
+       "pts": 1.5,
+       "text": "AVITI는 avidite로 검출, 표지 없는 3′-blocked 뉴클레오타이드로 연장하므로 각 단계를 따로 최적화함"
+      },
+      {
+       "pts": 1,
+       "text": "scarless(염료 흔적 없음) 또는 시약 사용 감소 중 하나"
+      }
+     ],
+     "mistakes": [
+      "avidity를 단일 결합 자리의 세기(affinity)와 같은 뜻으로 씀",
+      "avidite가 DNA에 끼어들어 가닥을 늘린다고 씀",
+      "AVITI가 정확한 이유를 '세척을 빨리 해서'라고 씀(필기 W4-2에서 틀린 설명으로 다룸)"
+     ]
+    },
+    {
+     "id": "C2c",
+     "label": "(c)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "A lab wants to detect a tumor-derived variant present at 0.2% allele frequency in circulating DNA, sequenced to 5,000X at that site. Assume, as a worst case, that every sequencing error at that site is reported as the same alternate base. Calculate the expected number of true-variant reads and of error reads at Q30 and at Q40. Based on the result, explain in which applications the gain from Q30 to Q40 is worth the extra cost, and give one application where Q30 is usually sufficient.",
+     "prompt_ko": "어느 연구실이 혈중 DNA에서 allele 빈도 0.2%로 섞인 종양 유래 변이를 찾으려 한다. 그 자리를 5,000X로 시퀀싱한다. 최악의 경우로, 그 자리의 모든 시퀀싱 오류가 같은 대체 염기로 보고된다고 가정한다. Q30과 Q40에서 진짜 변이 read 수와 오류 read 수의 기댓값을 계산하시오. 그 결과를 근거로 Q30에서 Q40으로 올리는 이득이 추가 비용만큼 가치 있는 응용을 설명하고, 보통 Q30으로 충분한 응용 하나를 쓰시오.",
+     "model_answer": "**계산**\n\n| | 진짜 변이 read | 오류 read | 비 |\n|---|---|---|---|\n| Q30 | $5000\\times0.002=10$ reads | $5000\\times10^{-3}=5$ reads | 10 대 5 |\n| Q40 | $5000\\times0.002=10$ reads | $5000\\times10^{-4}=0.5$ reads | 10 대 0.5 |\n\n- Q30에서는 오류 read가 진짜 변이 read의 절반이다. 변이 신호와 오류 배경을 구별하기 어렵다.\n- Q40에서는 오류 배경이 10배 낮아져 진짜 변이가 배경 위로 드러난다.\n\n**이득이 큰 응용**\n\n- 변이 빈도가 시퀀싱 오류율에 가까운 **rare-variant 검출**이다.\n- 슬라이드는 ctDNA(순환 종양 DNA)와 somatic mosaicism(체세포 모자이크)을 예로 든다.\n- 높은 raw 정확도는 필터링으로 버리는 read도 줄인다.\n\n**Q30으로 보통 충분한 응용** (보강 설명)\n\n- 생식세포 변이를 찾는 일반 WGS다. 변이 빈도가 약 50% 또는 100%라서 오류율 0.1%보다 훨씬 크다.\n- 발현량을 세는 RNA-seq도 다른 답으로 인정한다.\n\n(week6 p14, p24 · week4 p57)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "진짜 변이 read 10개"
+      },
+      {
+       "pts": 1,
+       "text": "Q30 오류 read 5개"
+      },
+      {
+       "pts": 1,
+       "text": "Q40 오류 read 0.5개"
+      },
+      {
+       "pts": 1.5,
+       "text": "해석: Q30에서는 신호와 오류 배경이 비슷해 구별이 어렵고 Q40에서는 배경이 10배 낮아짐"
+      },
+      {
+       "pts": 1.5,
+       "text": "이득이 큰 응용: rare-variant 검출(ctDNA 또는 somatic mosaicism)"
+      },
+      {
+       "pts": 1,
+       "text": "Q30으로 충분한 응용(생식세포 변이 WGS 또는 RNA-seq 정량)과 이유"
+      }
+     ],
+     "mistakes": [
+      "오류 read 수를 오류율이 아니라 Q 값 자체(30, 40)로 계산함",
+      "allele 빈도 0.2%를 0.02로 바꿔 진짜 변이 read를 100개로 계산함",
+      "Q40이 필요한 응용으로 일반 생식세포 WGS를 듦"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "title": "VCF 유전형 확률과 BED 좌표 변환",
+   "topic": "c5 파일 형식",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "\nA variant caller produced the following VCF record (columns between ALT and FORMAT omitted):\n\n> `chr7  117559590  .  G  A  [...]  GT:AD:DP:GQ:PL  0/1:3,2:5:20:20,0,35`\n",
+   "intro_ko": "\n변이 호출 도구가 다음 VCF 기록을 냈다(ALT와 FORMAT 사이의 열은 생략):\n\n> `chr7  117559590  .  G  A  [...]  GT:AD:DP:GQ:PL  0/1:3,2:5:20:20,0,35`\n",
+   "parts": [
+    {
+     "id": "C3a",
+     "label": "(a)",
+     "type": "short",
+     "points": 6,
+     "prompt_en": "(i) Which genotype does each of the three PL values refer to, and which genotype is the most likely? (ii) Using the method taught in class (convert each PL with $P=10^{-PL/10}$, then subtract the other two from 1), calculate the probability that the genotype is 0/1. (iii) Calculate the PL-derived probability of 1/1. (iv) What do AD = 3,2 and DP = 5 tell you about the reliability of this call?",
+     "prompt_ko": "(i) 세 PL 값은 각각 어떤 유전형에 대한 값이며, 가장 가능성이 높은 유전형은 무엇인가? (ii) 수업에서 배운 방법(각 PL을 $P=10^{-PL/10}$로 바꾸고, 나머지 두 값을 1에서 뺀다)으로 유전형이 0/1일 확률을 계산하시오. (iii) PL에서 구한 1/1의 확률을 계산하시오. (iv) AD = 3,2와 DP = 5는 이 판정의 신뢰도에 대해 무엇을 알려 주는가?",
+     "model_answer": "**(i) PL의 순서**\n\n- 세 값은 차례로 0/0(homozygous reference), 0/1(heterozygous), 1/1(homozygous alternate)에 대한 값이다.\n- PL은 값이 작을수록 가능성이 크다. 가장 그럴듯한 유전형이 0이 되게 정규화한다.\n- 0인 둘째 값이므로 가장 가능성이 높은 유전형은 **0/1**이다. GT 0/1과 같다.\n\n**(ii) P(0/1)**\n\n1. 0/0: $10^{-20/10}=10^{-2}=0.01$\n2. 1/1: $10^{-35/10}=10^{-3.5}\\approx3.16\\times10^{-4}$\n3. $P(0/1)=1-0.01-0.000316\\approx0.9897$, 곧 **약 99.0%**다.\n\n**(iii) P(1/1)**\n\n$P(1/1)=10^{-3.5}\\approx3.16\\times10^{-4}$, 곧 약 0.03%다.\n\n**(iv) AD와 DP**\n\n- AD 3,2는 REF(G)를 지지하는 read 3개, ALT(A)를 지지하는 read 2개다.\n- DP 5는 그 자리를 덮는 read가 5개뿐이라는 뜻이다.\n- read가 적어서 0/0의 PL이 20에 그친다. 그래서 0/0일 가능성이 약 1% 남는다. 판정을 확신하려면 더 깊게 시퀀싱해야 한다.\n\n다른 답 인정: 정규화 식 $10^{0}/(10^{0}+10^{-2}+10^{-3.5})\\approx0.9898$을 쓴 경우도 약 99.0%로 같아 인정한다(보강 설명).\n\n(week5 p44–47)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "(i) PL 순서 0/0, 0/1, 1/1 1점 + 가장 가능성 높은 유전형 0/1 0.5점"
+      },
+      {
+       "pts": 2,
+       "text": "(ii) 0.01과 3.16 × 10⁻⁴ 변환 1점 + P(0/1) ≈ 0.990 1점"
+      },
+      {
+       "pts": 1,
+       "text": "(iii) P(1/1) ≈ 3.16 × 10⁻⁴"
+      },
+      {
+       "pts": 1.5,
+       "text": "(iv) AD(allele별 read 수)와 DP(전체 depth) 해석 1점 + depth가 낮아 확신이 약함 0.5점"
+      }
+     ],
+     "mistakes": [
+      "PL이 클수록 그 유전형일 가능성이 크다고 봄",
+      "PL 세 값의 순서를 0/0, 1/1, 0/1로 착각함",
+      "$10^{-PL/10}$ 대신 $10^{-PL}$로 계산해 0/0 확률을 10⁻²⁰으로 씀"
+     ]
+    },
+    {
+     "id": "C3b",
+     "label": "(b)",
+     "type": "short",
+     "points": 5,
+     "prompt_en": "Convert the following coordinates and give each feature's length in bp.\n\n(i) Write the SNV in the VCF record above as a BED interval (chrom, chromStart, chromEnd).\n(ii) A GTF exon is annotated as start = 1,001, end = 1,250 on chr2. Write it in BED.\n(iii) A BED line reads `chr2  499  600`. Write it as a 1-based region (`chr:start-end`) as used by samtools or a genome browser.",
+     "prompt_ko": "다음 좌표를 변환하고, 각 구간의 길이(bp)를 쓰시오.\n\n(i) 위 VCF 기록의 SNV를 BED 구간(chrom, chromStart, chromEnd)으로 쓰시오.\n(ii) GTF의 exon이 chr2에서 start = 1,001, end = 1,250으로 주석되어 있다. BED로 쓰시오.\n(iii) BED 줄 `chr2  499  600`을 samtools나 genome browser가 쓰는 1-based 구간(`chr:start-end`)으로 쓰시오.",
+     "model_answer": "**규칙**\n\n- BED는 0-based 반열린 구간 [start, end)다. chromEnd 염기는 포함하지 않는다.\n- VCF, SAM, GFF, GTF는 1-based이고 양 끝을 포함한다.\n- 1-based에서 BED로 바꿀 때는 start에서 1을 빼고 end는 그대로 둔다.\n- 길이는 BED에서 end − start, 1-based에서 end − start + 1이다.\n\n**풀이**\n\n| | 원래 좌표 | 변환 | 길이 |\n|---|---|---|---|\n| (i) | VCF POS 117,559,590 | BED `chr7 117559589 117559590` | 117,559,590 − 117,559,589 = 1 bp |\n| (ii) | GTF 1,001–1,250 | BED `chr2 1000 1250` | 1,250 − 1,000 = 250 bp |\n| (iii) | BED 499, 600 | `chr2:500-600` | 600 − 500 + 1 = 101 bp |\n\n세 경우 모두 변환 전후 길이가 같다. **end 숫자는 바뀌지 않는다.**\n\n(week5 p40, p45, p49)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "(i) BED start 117559589, end 117559590 1점 + 길이 1 bp 0.5점"
+      },
+      {
+       "pts": 1.5,
+       "text": "(ii) BED 1000 1250 1점 + 길이 250 bp 0.5점"
+      },
+      {
+       "pts": 1.5,
+       "text": "(iii) chr2:500-600 1점 + 길이 101 bp 0.5점"
+      },
+      {
+       "pts": 0.5,
+       "text": "규칙: BED는 0-based 반열린 구간이고 start만 1 바뀜"
+      }
+     ],
+     "mistakes": [
+      "end에서도 1을 빼서 BED를 1000 1249로 씀",
+      "BED 499 600의 길이를 600 − 499 + 1 = 102로 계산함",
+      "SNV 하나를 BED에서 start와 end가 같은 117559590 117559590으로 씀"
+     ]
+    },
+    {
+     "id": "C3c",
+     "label": "(c)",
+     "type": "long",
+     "points": 4,
+     "prompt_en": "A student copied the GTF exon in (b)(ii) directly into a BED file as `chr2  1001  1250` and then checked whether an SNV at VCF POS 1,001 on chr2 falls inside the exon. What does the tool report, and why? Which bases does the student's BED line actually cover (in 1-based coordinates)?",
+     "prompt_ko": "한 학생이 (b)(ii)의 GTF exon을 그대로 BED 파일에 `chr2  1001  1250`으로 옮겨 적은 뒤, chr2의 VCF POS 1,001에 있는 SNV가 이 exon 안에 있는지 확인했다. 도구는 무엇이라고 보고하며, 왜 그런가? 학생의 BED 줄이 실제로 덮는 염기는 1-based로 어디부터 어디까지인가?",
+     "model_answer": "- 도구는 **SNV가 exon 밖에 있다**고 보고한다.\n- BED `1001 1250`은 0-based index 1,001부터 1,249까지를 덮는다.\n- 1-based로 바꾸면 **1,002–1,250**이다. 길이는 249 bp로 원래 exon보다 1 bp 짧다.\n- exon의 첫 염기인 1-based 1,001이 빠졌다. 그래서 그 자리의 SNV가 겹치지 않는다고 나온다.\n- 이것이 좌표계를 섞을 때 생기는 1 bp 밀림(off-by-one)이다. 바른 BED는 `chr2 1000 1250`이다.\n\n(week5 p49)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "SNV가 exon 밖이라고 보고됨"
+      },
+      {
+       "pts": 1.5,
+       "text": "학생 BED가 덮는 구간이 1-based 1,002–1,250(249 bp)임"
+      },
+      {
+       "pts": 1.5,
+       "text": "이유: 0-based start를 1-based 값 그대로 써서 첫 염기가 빠지는 off-by-one, 바른 BED 1000 1250"
+      }
+     ],
+     "mistakes": [
+      "BED end가 포함되지 않으므로 마지막 염기 1,250이 빠진다고 답함",
+      "BED와 GTF는 숫자만 같으면 같은 구간이라고 봄",
+      "SNV가 exon 안에 있다고 보고된다고 답함"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "title": "RNA-seq 정량: alignment-free, RPKM과 TPM, 정규화 가정",
+   "topic": "c7 RNA-seq",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "\nFor simplicity, assume each sample's transcriptome contains only three genes, so the total mapped reads equal the sum of the three counts (single-end reads).\n\n| Gene | Length | Sample S1 reads | Sample S2 reads |\n|---|---|---|---|\n| G1 | 1 kb | 2.0 M | 1.0 M |\n| G2 | 2 kb | 4.0 M | 2.0 M |\n| G3 | 4 kb | 4.0 M | 12.0 M |\n",
+   "intro_ko": "\n단순하게 하려고 각 시료의 전사체에는 유전자 세 개만 있다고 가정한다. 그래서 전체 mapped read 수는 세 count의 합과 같다(single-end read).\n\n| 유전자 | 길이 | 시료 S1 read | 시료 S2 read |\n|---|---|---|---|\n| G1 | 1 kb | 2.0 M | 1.0 M |\n| G2 | 2 kb | 4.0 M | 2.0 M |\n| G3 | 4 kb | 4.0 M | 12.0 M |\n",
+   "parts": [
+    {
+     "id": "C4a",
+     "label": "(a)",
+     "type": "short",
+     "points": 6,
+     "prompt_en": "Calculate RPKM and TPM for all three genes in both samples, and the sum of each measure per sample. Then compare the S1/S2 ratio of G1 given by RPKM and by TPM. Assuming read count is proportional to (number of molecules × length), which ratio reflects the true change in the relative molar fraction of G1?",
+     "prompt_ko": "두 시료의 세 유전자 모두에 대해 RPKM과 TPM을 계산하고, 시료마다 각 값의 합을 구하시오. 그다음 G1의 S1/S2 비를 RPKM과 TPM으로 각각 구해 비교하시오. read 수가 (분자 수 × 길이)에 비례한다고 할 때, 어느 비가 G1의 상대 몰 비율의 실제 변화를 반영하는가?",
+     "model_answer": "**식**\n\n$$\\text{RPKM}=\\frac{C}{L_{\\text{kb}}\\times N_{\\text{million}}}\\qquad \\text{TPM}_i=\\frac{C_i/L_i}{\\sum_j C_j/L_j}\\times10^{6}$$\n\n**S1** ($N$ = 10 M reads)\n\n| 유전자 | RPKM | RPK (reads/kb) | TPM |\n|---|---|---|---|\n| G1 | $2.0\\times10^6/(1\\times10)=200{,}000$ | 2.0 M | $2.0/5.0\\times10^6=400{,}000$ |\n| G2 | $4.0\\times10^6/(2\\times10)=200{,}000$ | 2.0 M | 400,000 |\n| G3 | $4.0\\times10^6/(4\\times10)=100{,}000$ | 1.0 M | 200,000 |\n| 합 | 500,000 | 5.0 M | 1,000,000 |\n\n**S2** ($N$ = 15 M reads)\n\n| 유전자 | RPKM | RPK (reads/kb) | TPM |\n|---|---|---|---|\n| G1 | $1.0\\times10^6/(1\\times15)\\approx66{,}667$ | 1.0 M | $1.0/5.0\\times10^6=200{,}000$ |\n| G2 | $2.0\\times10^6/(2\\times15)\\approx66{,}667$ | 1.0 M | 200,000 |\n| G3 | $12.0\\times10^6/(4\\times15)=200{,}000$ | 3.0 M | 600,000 |\n| 합 | 약 333,333 | 5.0 M | 1,000,000 |\n\n**G1 비교**\n\n1. RPKM 비는 $200{,}000/66{,}667=3.0$이다.\n2. TPM 비는 $400{,}000/200{,}000=2.0$이다.\n3. 분자 수는 read ÷ 길이에 비례한다. S1은 2 : 2 : 1이므로 G1이 40%다. S2는 1 : 1 : 3이므로 G1이 20%다. 실제 비는 $40\\%/20\\%=2.0$이다.\n4. 따라서 **TPM 비가 실제 변화를 반영한다**. RPKM은 합이 시료마다 달라서(500,000과 333,333) 긴 전사물(G3)이 많은 S2의 발현을 낮게 잡는다.\n\n(week7 p62–66)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "S1과 S2의 RPKM 여섯 값과 합: 모두 맞으면 2점, 한두 개 틀리면 1점"
+      },
+      {
+       "pts": 2,
+       "text": "S1과 S2의 TPM 여섯 값(합 10⁶): 모두 맞으면 2점, 한두 개 틀리면 1점"
+      },
+      {
+       "pts": 1,
+       "text": "G1의 비: RPKM 3.0, TPM 2.0"
+      },
+      {
+       "pts": 1,
+       "text": "실제 몰 비율 40%와 20%로 비 2.0을 보이고 TPM이 맞으며 RPKM 합이 시료마다 다르다고 설명"
+      }
+     ],
+     "mistakes": [
+      "TPM을 구할 때 깊이로 먼저 나누고 길이로 나중에 나눔(RPKM 순서와 혼동)",
+      "길이를 kb가 아닌 bp로 넣고 계수 10⁶을 그대로 써서 값이 1,000배 작아짐",
+      "RPKM 비 3.0이 실제 변화라고 답함"
+     ]
+    },
+    {
+     "id": "C4b",
+     "label": "(b)",
+     "type": "long",
+     "points": 4,
+     "prompt_en": "Explain the principle of \"alignment-free\" quantification tools such as Kallisto and Salmon. According to benchmark comparisons with alignment-based pipelines, for which genes are they as accurate, and for which genes are they clearly worse?",
+     "prompt_ko": "Kallisto, Salmon 같은 \"alignment-free\" 정량 도구의 원리를 설명하시오. 정렬 기반 파이프라인과 비교한 결과에 따르면, 어떤 유전자에서는 정확도가 비슷하고 어떤 유전자에서는 확실히 나쁜가?",
+     "model_answer": "**원리**\n\n- alignment-free 도구는 read를 유전체에 정렬하지 않고 전사물에 바로 연결해 정량한다. 별도의 정량 단계가 없다.\n- read를 **k-mer**(길이 k의 짧은 서열 조각)로 쪼갠다.\n- 미리 색인(pre-indexed)한 전사물 데이터베이스와 k-mer를 빠르게 맞춰 본다.\n- 염기 단위 정렬을 계산하지 않으므로 매우 빠르다(ultra-fast).\n\n**정확도** (Wu et al. 2018 비교)\n\n- 발현이 높은 유전자와 긴 유전자에서는 fold change 정확도가 정렬 기반과 거의 같다.\n- **발현이 낮은 유전자(하위 75%)와 짧은 유전자**에서는 확실히 나쁘다. 가장 짧은 유전자 구간에서는 Kallisto와 Salmon의 R²가 음수였다.\n- 짧은 전사물은 k-mer 수가 적고, 저발현 전사물은 read가 적어 추정이 불안정하다(보강 설명).\n\n(week7 p47–48)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "원리: read를 k-mer로 쪼개 미리 색인한 전사물 데이터베이스와 대조 1.5점 + 정렬 없이 빠름 0.5점"
+      },
+      {
+       "pts": 1,
+       "text": "고발현 또는 긴 유전자에서는 정렬 기반과 비슷함"
+      },
+      {
+       "pts": 1,
+       "text": "저발현 또는 짧은 유전자에서 정확도가 낮음"
+      }
+     ],
+     "mistakes": [
+      "alignment-free도 read를 유전체에 정렬한 뒤 count한다고 씀",
+      "alignment-free가 저발현 유전자에서 더 정확하다고 씀",
+      "k-mer를 read 자체(전체 길이)와 같은 뜻으로 씀"
+     ]
+    },
+    {
+     "id": "C4c",
+     "label": "(c)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "State the two key assumptions of computational normalization methods for RNA-seq. In an experiment, cells in condition B contain twice as much total mRNA per cell as cells in condition A (5 vs 10 arbitrary units), while gene Z has the same amount per cell in both (0.5 units). Show what read-depth normalization reports for Z, explain which assumption is violated, and design a spike-in–based solution (condition | expected result | what it checks).",
+     "prompt_ko": "RNA-seq 계산 정규화 방법의 두 가지 핵심 가정을 쓰시오. 어떤 실험에서 조건 B의 세포는 조건 A의 세포보다 세포당 전체 mRNA가 두 배다(임의 단위 5와 10). 유전자 Z는 두 조건에서 세포당 양이 같다(0.5 단위). read depth 정규화가 Z를 어떻게 보고하는지 보이고, 어떤 가정이 깨졌는지 설명하고, spike-in을 이용한 해결책을 설계하시오(조건 | 기대 결과 | 확인하려는 것).",
+     "model_answer": "**두 가정**\n\n1. 대부분 유전자의 발현은 replicate 집단 사이에서 같다.\n2. 시료 집단 사이에 전체 mRNA 양의 의미 있는 차이가 없다.\n\n**read depth 정규화의 결과**\n\n- read depth로 정규화하면 Z는 전체 mRNA에 대한 비율로 나온다.\n- A에서는 $0.5/5=0.1$, B에서는 $0.5/10=0.05$다.\n- 세포당 양은 같은데 B에서 **2배 줄어든 것처럼 보인다**.\n- 같은 수의 read가 B에서는 더 많은 전사물에 나뉘기 때문이다. 둘째 가정(전체 mRNA 양이 같다)이 깨졌다.\n- 다른 답 인정: B에서 다른 유전자들이 함께 늘었다면 첫째 가정도 깨질 수 있다고 덧붙여도 맞다. 다만 Z를 틀리게 만드는 직접 원인은 둘째 가정이므로 둘째를 써야 0.5점을 준다.\n\n**spike-in 설계**\n\n| 조건 | 기대 결과 | 확인하려는 것 |\n|---|---|---|\n| A와 B에 세포 수에 비례해 같은 양의 ERCC spike-in RNA(예: 세포당 1 단위)를 넣는다 | spike-in 대비 전체 내인성 mRNA 비가 A 5, B 10으로 나온다 | 시료마다 세포당 전체 전사물 양이 다르다는 것 |\n| Z를 spike-in으로 나눠 정규화한다 | A와 B 모두 $0.5/1=0.5$로 같다 | 세포당 Z의 양이 실제로 변하지 않았다는 것 |\n| ERCC 입력량과 측정값을 비교한다 | 입력량에 비례하는 직선 관계 | 정량과 PCR 증폭이 선형인지(QC) |\n\nspike-in은 시료 밖에서 넣는 외부(exogenous) RNA다. 세포 수에 비례해 넣었으므로 세포당 기준이 된다.\n\n(week7 p58–61)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "두 가정: 각 0.75점"
+      },
+      {
+       "pts": 1,
+       "text": "Z가 A 0.1, B 0.05로 2배 줄어든 것처럼 보임"
+      },
+      {
+       "pts": 0.5,
+       "text": "깨진 가정이 둘째(전체 mRNA 양 동일)임"
+      },
+      {
+       "pts": 2,
+       "text": "spike-in 설계: 세포 수에 비례해 외부 RNA(ERCC) 넣기 1점 + spike-in으로 정규화하면 Z가 같게 나옴 1점"
+      }
+     ],
+     "mistakes": [
+      "read depth 정규화로 Z가 B에서 두 배 늘어난 것처럼 보인다고 답함",
+      "spike-in을 시료의 전체 RNA 양에 비례해 넣는다고 씀(세포 수에 비례해야 함)",
+      "첫째 가정(대부분 유전자 불변)이 깨졌다고만 답함"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "title": "ChIP-seq QC: strand cross-correlation과 IDR",
+   "topic": "c11 ChIP-seq 분석",
+   "points": 20,
+   "suggested_min": 28,
+   "intro_en": "\nStrand cross-correlation was computed for two TF ChIP-seq experiments (read length 50 bp). The cross-correlation coefficient (cc) values are:\n\n| Experiment | cc at 180 bp shift | cc at 50 bp shift | minimum cc |\n|---|---|---|---|\n| X | 0.32 | 0.20 | 0.10 |\n| Y | 0.103 | 0.14 | 0.10 |\n\nIn both experiments, the 180 bp shift is the position of the broad peak away from the read length.\n",
+   "intro_ko": "\nTF ChIP-seq 실험 두 개(read 길이 50 bp)에 대해 strand cross-correlation을 계산했다. cross-correlation 계수(cc) 값은 다음과 같다.\n\n| 실험 | shift 180 bp의 cc | shift 50 bp의 cc | 최소 cc |\n|---|---|---|---|\n| X | 0.32 | 0.20 | 0.10 |\n| Y | 0.103 | 0.14 | 0.10 |\n\n두 실험 모두 shift 180 bp는 read 길이에서 떨어진 넓은 봉우리의 위치다.\n",
+   "parts": [
+    {
+     "id": "C5a",
+     "label": "(a)",
+     "type": "short",
+     "points": 7,
+     "prompt_en": "Calculate NSC and RSC for experiments X and Y, and judge each experiment using the class thresholds. Which peak is higher in Y, and what does that indicate? What fragment length does the cross-correlation profile suggest?",
+     "prompt_ko": "실험 X와 Y의 NSC와 RSC를 계산하고, 수업의 기준값으로 각 실험을 판정하시오. Y에서는 어느 봉우리가 더 높으며, 그것은 무엇을 뜻하는가? cross-correlation 곡선이 알려 주는 fragment 길이는 얼마인가?",
+     "model_answer": "**식**\n\n$$\\text{NSC}=\\frac{cc(\\text{fragment length})}{\\min(cc)}\\qquad \\text{RSC}=\\frac{cc(\\text{fragment length})-\\min(cc)}{cc(\\text{read length})-\\min(cc)}$$\n\n**계산**\n\n| 실험 | NSC | RSC | 판정 |\n|---|---|---|---|\n| X | $0.32/0.10=3.2$ | $(0.32-0.10)/(0.20-0.10)=2.2$ | 통과 |\n| Y | $0.103/0.10=1.03$ | $(0.103-0.10)/(0.14-0.10)=0.075$ | **낮은 품질** |\n\n- 수업 기준은 NSC < 1.05, RSC < 0.8이면 낮은 품질이다.\n- X는 NSC 3.2 ≥ 1.05, RSC 2.2 ≥ 0.8이므로 통과한다.\n- Y는 NSC 1.03 < 1.05, RSC 0.075 < 0.8이므로 둘 다 기준에 못 미친다.\n\n**Y의 봉우리**\n\n- Y에서는 read 길이(50 bp)의 **phantom peak**(0.14)가 fragment 봉우리(0.103)보다 높다.\n- phantom peak가 높을수록 배경 잡음이 많다. Y는 결합 부위에 read가 거의 뭉치지 않은 실패한 실험에 가깝다.\n\n**fragment 길이**\n\n- fragment 봉우리의 shift가 주된 fragment 길이다. 약 **180 bp**다.\n\n(week12 p8–11)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "X의 NSC 3.2와 RSC 2.2: 각 1점"
+      },
+      {
+       "pts": 2,
+       "text": "Y의 NSC 1.03과 RSC 0.075: 각 1점"
+      },
+      {
+       "pts": 1,
+       "text": "기준값(NSC 1.05, RSC 0.8)으로 X 통과, Y 낮은 품질 판정"
+      },
+      {
+       "pts": 1,
+       "text": "Y에서 phantom peak가 더 높고 배경 잡음이 많다는 뜻"
+      },
+      {
+       "pts": 1,
+       "text": "fragment 길이 약 180 bp"
+      }
+     ],
+     "mistakes": [
+      "RSC 분모에서 min(cc)를 빼지 않고 cc(read length)로만 나눔",
+      "phantom peak의 shift(50 bp)를 fragment 길이로 읽음",
+      "RSC < 1이면 실패라고 판정함(기준은 0.8)"
+     ]
+    },
+    {
+     "id": "C5b",
+     "label": "(b)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "Explain why a high-quality TF ChIP-seq experiment gives a cross-correlation peak at the fragment length. In your answer, describe the expected distribution of forward- and reverse-strand reads around a TF binding site versus a random genomic region, and explain why an input sample shows only the read-length (phantom) peak.",
+     "prompt_ko": "좋은 TF ChIP-seq 실험이 왜 fragment 길이에서 cross-correlation 봉우리를 보이는지 설명하시오. 답에 TF 결합 부위 주변과 무작위 유전체 구간에서 forward 가닥과 reverse 가닥 read가 어떻게 분포할지를 쓰고, input 시료가 왜 read 길이의 봉우리(phantom peak)만 보이는지 설명하시오.",
+     "model_answer": "**cross-correlation의 정의**\n\n- Watson(+) 가닥 read 밀도를 k bp 옮긴 뒤 Crick(−) 가닥 read 밀도와의 Pearson 상관을 구한다.\n- 가로축은 strand shift(bp), 세로축은 상관계수다.\n\n**TF 결합 부위**\n\n- ChIP 조각은 결합 부위를 포함한다. 조각의 sense와 antisense가 모두 시퀀싱된다.\n- read는 조각의 한쪽 끝만 읽는다. 그래서 forward read는 결합 부위 상류에, reverse read는 하류에 뭉친다.\n- 두 더미 사이 거리는 약 fragment 길이다. 결합 부위는 그 한가운데다.\n- 그래서 + 가닥 분포를 fragment 길이만큼 옮기면 − 가닥 분포와 가장 잘 겹친다. **fragment 길이에서 상관 봉우리**가 생긴다.\n\n**무작위 구간과 input**\n\n- 무작위 구간에서는 두 가닥 read가 위치 선호 없이 고르게 정렬된다. fragment 길이 봉우리를 만들지 않는다.\n- input은 면역침강을 하지 않은 시료라서 결합 부위에 뭉친 read가 없다. 그래서 fragment 봉우리 없이 **read 길이의 phantom peak만** 보인다.\n- phantom peak는 유전체의 mappability가 고르지 않아서 read 길이만큼 옮겼을 때 두 가닥의 정렬 가능 위치가 겹치기 때문에 생긴다(보강 설명, ENCODE 지침).\n\n(week12 p6–10, p13)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "cross-correlation 정의: + 가닥을 k bp 옮겨 − 가닥과의 Pearson 상관"
+      },
+      {
+       "pts": 2.5,
+       "text": "결합 부위: forward read 상류, reverse read 하류 1.5점 + 거리 약 fragment 길이라서 그 shift에서 봉우리 1점"
+      },
+      {
+       "pts": 1.5,
+       "text": "무작위 구간: 위치 선호 없이 분포해 fragment 봉우리가 없음"
+      },
+      {
+       "pts": 2,
+       "text": "input: 면역침강이 없어 phantom peak만 보임 1.5점 + mappability 설명 0.5점"
+      }
+     ],
+     "mistakes": [
+      "forward read가 결합 부위 하류에 뭉친다고 씀",
+      "phantom peak가 fragment 길이에서 생긴다고 씀",
+      "cross-correlation으로 read 하나하나를 신호와 배경으로 분류한다고 씀"
+     ]
+    },
+    {
+     "id": "C5c",
+     "label": "(c)",
+     "type": "long",
+     "points": 6,
+     "prompt_en": "Two biological replicates of a ChIP-seq experiment yield 25,000 and 40,000 peaks. Explain why the peak numbers or read counts cannot be compared directly, and describe how IDR (irreproducible discovery rate) identifies reproducible peaks. Sketch in words the expected \"rep1 rank vs rep2 rank\" plot and \"irreproducible rate vs number of significant peaks\" curve for reproducible versus irreproducible replicates.",
+     "prompt_ko": "ChIP-seq 실험의 생물학적 replicate 두 개에서 피크가 25,000개와 40,000개 나왔다. 피크 수나 read 수를 직접 비교할 수 없는 이유를 설명하고, IDR(irreproducible discovery rate)이 재현성 있는 피크를 어떻게 찾는지 설명하시오. 재현성 있는 replicate와 없는 replicate에서 \"rep1 순위 대 rep2 순위\" 그림과 \"irreproducible rate 대 유의 피크 수\" 곡선이 어떻게 보일지 말로 그리시오.",
+     "model_answer": "**직접 비교할 수 없는 이유**\n\n- 라이브러리마다 시퀀싱 깊이, complexity, 피크 수, 배경 수준이 다르다.\n- 그래서 두 replicate에서 같은 개수의 피크를 기대할 수 없다. 25,000과 40,000의 차이만으로 재현성을 판단할 수 없다.\n\n**IDR의 방법**\n\n1. replicate마다 피크를 유의성으로 **순위(rank)**를 매긴다.\n2. 상위 순위 피크끼리 두 replicate에서 순위가 일치하는지 본다.\n3. 일치하는 피크 무리가 재현되지 않는 무리보다 높은 순위에 있는지 본다.\n4. IDR이 기준(예: 1%) 이하인 피크만 재현성 있는 피크로 남긴다.\n\n**기대 그림**\n\n| | rep1 순위 대 rep2 순위 | irreproducible rate 대 유의 피크 수 |\n|---|---|---|\n| 재현성 있는 replicate | 상위 피크가 대각선을 따라 모이고 하위 피크만 흩어진다 | 처음에는 0 근처로 평평하다가 하위(잡음) 피크를 포함하면 오른다 |\n| 재현성 없는 replicate | 상위 순위부터 대각선 없이 흩어진다 | 적은 피크 수에서부터 가파르게 오른다 |\n\n(week12 p32–33)",
+     "rubric": [
+      {
+       "pts": 1.5,
+       "text": "직접 비교할 수 없는 이유: 깊이, complexity, 배경 수준 등이 달라 피크 수가 다름"
+      },
+      {
+       "pts": 2,
+       "text": "IDR: 순위 매기기 1점 + 상위 순위 일치와 재현 무리가 더 높은 순위인지 확인 1점"
+      },
+      {
+       "pts": 1.25,
+       "text": "재현성 있는 replicate의 두 그림"
+      },
+      {
+       "pts": 1.25,
+       "text": "재현성 없는 replicate의 두 그림"
+      }
+     ],
+     "mistakes": [
+      "두 replicate의 피크 수가 같아야 재현성이 있다고 판단함",
+      "IDR이 read 수를 그대로 비교하는 방법이라고 씀",
+      "재현성 있는 replicate의 irreproducible rate가 처음부터 가파르게 오른다고 씀"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "title": "TAD의 구조적 역할과 enhancer hijacking",
+   "topic": "c14 TAD·장거리 상호작용",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "",
+   "intro_ko": "",
+   "parts": [
+    {
+     "id": "C6a",
+     "label": "(a)",
+     "type": "short",
+     "points": 4,
+     "prompt_en": "Define a TAD (topologically associating domain). State three observations from class that support TADs being the basic structural unit of the 3D genome.",
+     "prompt_ko": "TAD(topologically associating domain)를 정의하시오. TAD가 3D 유전체의 기본 구조 단위라는 것을 뒷받침하는, 수업에서 본 관찰 세 가지를 쓰시오.",
+     "model_answer": "**정의**\n\n- TAD는 **공간적으로 분리되어 있고 내부끼리 많이 상호작용하는 영역**(spatially isolated and highly self-interacting region)이다.\n- TAD 안의 DNA끼리는 자주 닿고, TAD 사이는 덜 닿는다.\n\n**근거 세 가지**\n\n1. 사람 유전체는 약 2000~3000개의 TAD로 나뉜다.\n2. TAD 경계는 세포 분화 중에도 잘 유지된다. ES 세포와 분화한 여러 세포에서 경계가 같은 자리에 있다.\n3. TAD 경계는 진화적으로 잘 보존된다. 사람과 생쥐의 같은 유전자 순서 구간에서 경계가 우연보다 훨씬 많이 겹친다.\n\n(week15 p4–7 · 필기 W15-1)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "정의: 공간적으로 분리되고 내부 상호작용이 많은 영역"
+      },
+      {
+       "pts": 3,
+       "text": "근거 세 가지(2000~3000개, 분화 중 경계 유지, 진화적 보존): 각 1점"
+      }
+     ],
+     "mistakes": [
+      "분화하면 TAD 경계가 크게 다시 그려진다고 씀",
+      "TAD를 A/B compartment보다 큰 구조로 씀",
+      "TAD를 enhancer와 promoter 하나의 loop와 같은 것으로 씀"
+     ]
+    },
+    {
+     "id": "C6b",
+     "label": "(b)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "Using the Shh limb enhancer as an example, explain how TAD boundaries restrict long-range enhancer control, and what can happen when this restriction fails.",
+     "prompt_ko": "Shh 사지 enhancer를 예로 들어, TAD 경계가 장거리 enhancer 조절을 어떻게 제한하는지, 그리고 이 제한이 깨지면 무슨 일이 생길 수 있는지 설명하시오.",
+     "model_answer": "**제한의 원리**\n\n- TAD 경계는 enhancer가 조절할 수 있는 범위를 **같은 TAD 안으로 제한한다**.\n- Shh enhancer는 LMBR1 유전자 안에 있고 SHH에서 약 1 Mb 떨어져 있다.\n- 둘은 같은 TAD 안에 있어서 Hi-C에서 접촉이 보인다. enhancer는 멀리 있어도 같은 TAD 안의 Shh promoter만 조절한다.\n- 이웃 TAD의 유전자는 경계에 막혀 이 enhancer의 조절을 받지 않는다.\n\n**제한이 깨질 때**\n\n- enhancer와 Shh 사이의 조절이 잘못되면 triphalangeal thumb polysyndactyly(세마디 엄지·다합지증) 같은 손가락 발생 이상이 생긴다.\n- 구조 변이가 TAD 경계를 깨거나 enhancer를 다른 TAD로 옮기면 enhancer가 엉뚱한 유전자를 켤 수 있다. 암에서는 이것이 oncogene 활성화로 이어진다.\n\n(week15 p9–12)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "TAD 경계가 enhancer 작용 범위를 같은 TAD 안으로 제한함"
+      },
+      {
+       "pts": 1.5,
+       "text": "Shh 예: enhancer가 약 1 Mb 떨어져 있지만 같은 TAD 안의 Shh만 조절 1점 + 다합지증 0.5점"
+      },
+      {
+       "pts": 1.5,
+       "text": "경계가 깨지면 enhancer가 다른 유전자(oncogene)를 켤 수 있음"
+      }
+     ],
+     "mistakes": [
+      "enhancer는 바로 옆 유전자만 조절한다고 씀",
+      "Shh 질환을 Shh 단백질 암호 서열의 돌연변이로만 설명함",
+      "TAD 경계가 깨지면 유전자 발현이 항상 꺼진다고 씀"
+     ]
+    },
+    {
+     "id": "C6c",
+     "label": "(c)",
+     "type": "long",
+     "points": 6,
+     "prompt_en": "In a colorectal tumor, gene Y is expressed 8-fold higher than in the paired normal tissue, but its copy number is unchanged. WGS reveals a 2 Mb deletion that removes the TAD boundary between gene Y and a super-enhancer located in the neighboring TAD. Explain the likely mechanism and why it is described as oncogene activation \"beyond copy number variations\". Then design experiments to test it (condition | expected result | what it tests).",
+     "prompt_ko": "어느 대장암 종양에서 유전자 Y의 발현이 짝지은 정상 조직보다 8배 높지만 copy number는 그대로다. WGS에서 유전자 Y와 이웃 TAD의 super-enhancer 사이 TAD 경계를 없애는 2 Mb 결실이 발견되었다. 가능성 높은 기전을 설명하고, 이것을 왜 \"copy number 변화를 넘어선(beyond copy number variations)\" oncogene 활성화라고 부르는지 설명하시오. 그다음 이를 검증할 실험을 설계하시오(조건 | 기대 결과 | 확인하려는 것).",
+     "model_answer": "**기전: enhancer hijacking**\n\n- 결실이 TAD 경계를 없애 원래 다른 TAD에 있던 super-enhancer(SE)를 유전자 Y와 같은 영역에 놓는다.\n- SE와 Y promoter 사이에 새 접촉(de novo chromatin contact)이 생긴다.\n- 강한 SE가 Y를 켜서 발현이 오른다. 이것이 **enhancer hijacking**이다.\n\n**\"beyond copy number\"인 이유**\n\n- oncogene 활성화는 흔히 copy number 증가로 설명한다.\n- 여기서는 copy 수가 그대로인데 enhancer–promoter 짝이 바뀌어 발현이 오른다.\n- 이 SV는 유전자 서열을 바꾸지 않는 비암호화 SV다. 이런 SV의 기능은 해석이 어려웠다(Non-coding SVs remain elusive). enhancer hijacking은 그 발암 경로를 보여 준다.\n\n**검증 실험**\n\n| 조건 | 기대 결과 | 확인하려는 것 |\n|---|---|---|\n| 종양과 정상 조직의 Hi-C | 종양에서만 SE와 Y promoter 사이에 유의한 새 접촉 | 3D 재연결이 실제로 생겼는지 |\n| 종양과 정상 조직의 H3K27ac ChIP-seq | SE 자리에 강한 H3K27ac 신호 | 데려온 enhancer가 활성인지 |\n| 종양과 정상 조직의 RNA-seq | 종양에서 Y 발현 상승, copy number는 그대로 | 발현 상승이 증폭 때문이 아닌지 |\n| 대장암 세포주에서 CRISPR/Cas9로 같은 2 Mb 결실을 만든다, 대조군은 결실 없는 클론 | 결실 클론에서만 Y 발현 상승 | 결실이 발현 상승의 원인인지(인과) |\n\nSE 근처에 결실이 있어도 Hi-C에서 유의한 SE–promoter 접촉이 없으면 발현이 오르지 않는다. 그래서 Hi-C 접촉 증거가 판정에 필요하다.\n\n(week15 p11–18)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "기전: 경계 제거로 이웃 TAD의 SE와 Y promoter가 새로 접촉해 Y가 켜짐(enhancer hijacking)"
+      },
+      {
+       "pts": 1.5,
+       "text": "beyond CNV: copy 수 변화 없이 활성화 1점 + 비암호화 SV의 기능 설명 0.5점"
+      },
+      {
+       "pts": 2.5,
+       "text": "실험 설계: Hi-C 접촉 1점 + CRISPR 결실로 인과 확인 1점 + H3K27ac 또는 RNA-seq 0.5점"
+      }
+     ],
+     "mistakes": [
+      "발현 상승을 결실로 인한 Y 유전자 증폭 때문이라고 설명함",
+      "SV가 SE 근처에 있기만 하면 Hi-C 접촉 없이도 hijacking이라고 단정함",
+      "인과를 확인하는 실험(CRISPR 결실) 없이 상관 데이터만 제시함"
+     ]
+    }
+   ]
+  }
+ ]
+});
+</script>
+<script id="exam-data-D">
+window.MOCK_EXAM_ADD({
+ "id": "D",
+ "title": "모의고사 D",
+ "subtitle": "세포 종류·Sanger · phasing·Ultima · CIGAR·WIG · RNA-seq QC · CUT&Tag·differential peak · 3C/Hi-C·TAD",
+ "duration_min": 135,
+ "questions": [
+  {
+   "id": "D1",
+   "title": "세포 종류·인간 유전체의 특성·ddNTP와 Sanger의 한계",
+   "topic": "c1·c3 유전체 개요·Sanger sequencing",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "",
+   "intro_ko": "",
+   "parts": [
+    {
+     "id": "D1a",
+     "label": "(a)",
+     "type": "short",
+     "points": 4,
+     "prompt_en": "State the size of the haploid human genome, the approximate number of protein-coding genes, and the fraction of the genome they occupy. Then state one feature of the human genome that the gene number reveals when compared with other organisms.",
+     "prompt_ko": "인간 유전체(반수체 기준)의 크기, 단백질 암호화 유전자의 대략적인 수, 그 유전자들이 유전체에서 차지하는 비율을 쓰시오. 그리고 다른 생물과 유전자 수를 비교했을 때 드러나는 인간 유전체의 특징 하나를 쓰시오.",
+     "model_answer": "- 크기: 약 $3.2\\times10^9$ bp다. 22쌍의 상염색체와 성염색체(X, Y)에 미토콘드리아 유전체가 더해진다.\n- 유전자 수: 약 20,000개다.\n- 비율: 단백질 암호화 유전자는 유전체의 **많아야 2–3%**만 차지한다. 나머지 대부분은 비암호화(non-coding) 서열이다.\n- 특징: **유전자 수는 생물의 복잡도에 비례하지 않는다.** 사람(20,805개)은 선충(20,541개)과 비슷하고 생쥐(23,148개)나 붉은토끼풀(47,398개)보다 적다. Human Genome Project 이전 추정치(1,000,000개)보다도 훨씬 적다.\n\n(week1 p30–31)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "크기 3.2×10⁹ bp"
+      },
+      {
+       "pts": 1,
+       "text": "유전자 약 20,000개"
+      },
+      {
+       "pts": 1,
+       "text": "단백질 암호화 비율 2–3% 이하, 대부분 non-coding"
+      },
+      {
+       "pts": 1,
+       "text": "유전자 수가 복잡도와 비례하지 않음(선충·생쥐·식물 비교 또는 HGP 이전 추정보다 훨씬 적음) 중 하나"
+      }
+     ],
+     "mistakes": [
+      "유전자 수를 HGP 이전 추정치(1,000,000개)나 약 100,000개로 쓴다.",
+      "유전자가 유전체의 대부분을 차지한다고 쓴다.",
+      "사람이 가장 복잡하므로 유전자 수도 가장 많다고 쓴다."
+     ]
+    },
+    {
+     "id": "D1b",
+     "label": "(b)",
+     "type": "long",
+     "points": 4,
+     "prompt_en": "Two T helper cell subsets (e.g., TH1 and TH2) look almost identical under a microscope, and both carry a complete set of genes. Is cellular morphology sufficient to define these cell types? If not, what should be used to define cellular identity, and why does this work even though both cells have the same genome?",
+     "prompt_ko": "두 T helper 세포 아형(예: TH1과 TH2)은 현미경으로 보면 거의 같고, 둘 다 유전자 전체(complete set of genes)를 갖고 있다. 세포 형태만으로 이 세포 종류들을 정의할 수 있는가? 아니라면 세포 정체성을 무엇으로 정의해야 하며, 두 세포의 유전체가 같은데도 그 기준이 통하는 이유는 무엇인가?",
+     "model_answer": "1. **형태만으로는 부족하다.** 모든 사람 세포는 핵, ER, Golgi, mitochondria 같은 기본 구조를 공유한다. naive CD4⁺ T cell에서 분화한 TH1, TH2, iTreg은 모양이 거의 같지만 기능이 다르다.\n2. **세포 정체성은 분자 표지(molecular signature)로 정의한다.** 분자 표지는 세포 종류별 유전자 발현 패턴이다. TH1은 T-bet, TH2는 GATA-3, iTreg은 Foxp3 같은 전사인자로 구분된다. 표면 단백질과 분비하는 사이토카인도 다르다.\n3. **같은 유전체에서도 통하는 이유**: 대부분의 세포는 유전자 전체를 가진다. 세포 종류의 차이는 유전자의 유무가 아니라 어떤 유전자를 켜는지에서 온다. 세포 기능은 핵이 세포 종류 특이적으로 조절한다(controlled by nucleus in a cell-type specific manner).\n\n(week1 p20–22, p30)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "형태만으로 부족하다는 결론과 근거(공통 구조 또는 모양이 같은 T helper 아형)"
+      },
+      {
+       "pts": 2,
+       "text": "세포 종류별 유전자 발현 패턴(전사인자·표면 표지·사이토카인)으로 정의, 예 하나 이상(T-bet·GATA-3·Foxp3)"
+      },
+      {
+       "pts": 1,
+       "text": "유전체는 같고 발현 조절이 세포 종류마다 다르다는 이유"
+      }
+     ],
+     "mistakes": [
+      "세포 종류마다 가진 유전자가 다르다고 쓴다.",
+      "형태가 같으면 같은 세포 종류라고 쓴다.",
+      "유전체 서열(SNP) 차이로 세포 종류를 구분한다고 쓴다."
+     ]
+    },
+    {
+     "id": "D1c",
+     "label": "(c)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "In a Sanger reaction, a primer anneals to the 3′ end of the template strand 3′-CTAGGACATCGA-5′ (ignore the primer sequence; treat the shown region as the newly synthesized part).\n(i) Explain why incorporation of a ddNTP terminates chain extension.\n(ii) List all products (5′→3′) that terminate with ddT in the vial containing ddTTP.\n(iii) Sanger reads are of low quality in the first 15–40 bases and deteriorate after 700–900 bases, and throughput is low. Explain the reason for the low throughput and for the deterioration after 700–900 bases.",
+     "prompt_ko": "Sanger 반응에서 primer가 주형 가닥 3′-CTAGGACATCGA-5′의 3′ 끝에 붙는다(primer 서열은 무시하고, 보인 구간 전체를 새로 합성되는 부분으로 본다).\n(i) ddNTP가 들어가면 사슬 연장이 멈추는 이유를 설명하시오.\n(ii) ddTTP를 넣은 용기에서 ddT로 끝나는 산물을 모두 5′→3′로 쓰시오.\n(iii) Sanger read는 처음 15–40 염기의 품질이 낮고 700–900 염기 이후 품질이 떨어지며 처리량이 낮다. 처리량이 낮은 이유와 700–900 염기 이후 품질이 떨어지는 이유를 설명하시오.",
+     "model_answer": "**(i) Chain termination**\nddNTP(dideoxynucleotide)는 3′ 탄소에 OH가 없고 H가 있다. 사슬이 자라려면 끝의 3′-OH가 다음 뉴클레오타이드의 α-phosphate와 phosphodiester 결합을 만들어야 한다. ddNTP가 들어간 가닥은 3′-OH가 없어 다음 염기를 잇지 못한다. 그래서 그 자리에서 합성이 끝난다.\n\n**(ii) ddTTP 용기의 산물**\n1. 새 가닥은 주형에 상보적이고 5′→3′로 자란다. 주형 3′-CTAGGACATCGA-5′의 상보 가닥은 5′-GATCCTGTAGCT-3′이다.\n2. 새 가닥에서 T의 위치는 3, 6, 8, 12번째다. 주형의 A 맞은편이다.\n3. 산물은 **5′-GAT-3′, 5′-GATCCT-3′, 5′-GATCCTGT-3′, 5′-GATCCTGTAGCT-3′**의 4개다. 마지막 산물은 전체 길이와 같다.\n\n**(iii) Sanger의 한계**\n- 낮은 처리량: 염기 위치마다 그 자리에서 끝난 조각을 하나씩 만들어 전기영동으로 분리해야 한다(generate each DNA fragment for each base pair). capillary 하나가 주형 하나의 read 하나만 읽는다.\n- 700–900 염기 이후 품질 저하: 첫째, 지나는 자리마다 ddNTP가 들어갈 확률이 쌓이므로 긴 조각일수록 양이 적고 신호가 약하다. 둘째, 긴 조각은 한 염기 차이의 상대적 길이 차가 작아 전기영동에서 분리하기 어렵다. 그래서 1 kb보다 긴 가닥은 읽기 어렵다.\n- 참고로 처음 15–40 염기의 낮은 품질은 primer 결합 때문이다.\n\n(week3 p34–42, week4 p14. 700–900 염기 이후 품질 저하의 이유는 슬라이드에 답이 없어 p38·p40으로 쓴 예시답안)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "3′-OH 없음, phosphodiester 결합을 못 만들어 연장 종결"
+      },
+      {
+       "pts": 1,
+       "text": "새 가닥을 상보 서열 5′-GATCCTGTAGCT-3′로 바르게 씀"
+      },
+      {
+       "pts": 2,
+       "text": "산물 4개 모두(GAT, GATCCT, GATCCTGT, GATCCTGTAGCT), 하나 틀리거나 빠지면 1점"
+      },
+      {
+       "pts": 1,
+       "text": "처리량: 위치마다 조각을 만들어 분리, capillary당 read 하나"
+      },
+      {
+       "pts": 1,
+       "text": "700–900 염기 이후: 긴 조각이 드묾(종결 확률 누적) 또는 분리능 한계 중 하나 이상"
+      }
+     ],
+     "mistakes": [
+      "주형 가닥의 T 자리(주형 3′-CTAGGACATCGA-5′의 T)에서 멈춘다고 보고 산물을 만든다.",
+      "새 가닥을 주형과 같은 방향(3′→5′)으로 쓴다.",
+      "ddNTP에는 3′-OH가 있고 5′-phosphate가 없어서 멈춘다고 쓴다.",
+      "긴 read의 품질 저하를 primer 결합 탓으로 쓴다."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D2",
+   "title": "Phasing·prephasing과 Ultima flow-based sequencing",
+   "topic": "c4·c6 시퀀싱 플랫폼",
+   "points": 20,
+   "suggested_min": 27,
+   "intro_en": "",
+   "intro_ko": "",
+   "parts": [
+    {
+     "id": "D2a",
+     "label": "(a)",
+     "type": "short",
+     "points": 7,
+     "prompt_en": "In an Illumina cluster, assume that in every cycle 0.3% of the still-synchronized molecules fall behind (phasing) and 0.1% run ahead (prephasing), and that molecules that lose synchrony never recover.\n(i) What fraction of molecules is still in phase after cycle 100 and after cycle 150?\n(ii) After which cycle does the in-phase fraction first drop below 50%?\nShow the formula and round to three significant figures.",
+     "prompt_ko": "Illumina cluster에서 매 cycle마다, 아직 동기화된 분자 중 0.3%가 뒤처지고(phasing) 0.1%가 앞서간다(prephasing)고 가정한다. 동기화를 잃은 분자는 다시 돌아오지 않는다.\n(i) cycle 100과 cycle 150이 끝난 뒤 아직 동기화된(in phase) 분자의 비율은 얼마인가?\n(ii) 동기화된 분자의 비율이 처음으로 50% 아래로 떨어지는 것은 몇 번째 cycle 뒤인가?\n식을 쓰고 유효숫자 세 자리로 답하시오.",
+     "model_answer": "1. **cycle당 어긋나는 비율**: $p = 0.003 + 0.001 = 0.004$다. 한 cycle 뒤 동기화된 비율은 $1-p = 0.996$이다.\n2. **n cycle 뒤 동기화 비율**: 매 cycle 같은 비율이 곱해지므로 다음과 같다.\n$$f(n) = (1-p)^n = 0.996^n$$\n3. **(i)** $f(100) = 0.996^{100} \\approx 0.670$이다. 약 67.0%가 동기화되어 있고 33.0%는 어긋났다. $f(150) = 0.996^{150} \\approx 0.548$이다. 약 54.8%만 동기화되어 있다.\n4. **(ii)** $0.996^n < 0.5$를 풀면 $n > \\ln 0.5 / \\ln 0.996 \\approx 172.9$다. 검산하면 $0.996^{172} \\approx 0.502$, $0.996^{173} \\approx 0.4999$다. 따라서 **cycle 173**에서 처음 50% 아래로 떨어진다.\n5. cycle당 0.4%의 작은 오류도 곱해져 쌓이므로 read 뒤쪽에서는 어긋난 분자의 신호가 크게 섞인다.\n\n(week4 p35–37. 비율을 곱하는 계산 모형은 보강 설명)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "p = 0.004를 합쳐 구함"
+      },
+      {
+       "pts": 2,
+       "text": "식 f(n) = (1−p)^n 제시"
+      },
+      {
+       "pts": 2,
+       "text": "f(100) ≈ 0.670, f(150) ≈ 0.548 (각 1점)"
+      },
+      {
+       "pts": 2,
+       "text": "n > ln0.5/ln0.996 ≈ 172.9이므로 cycle 173"
+      }
+     ],
+     "mistakes": [
+      "phasing과 prephasing 비율을 더하지 않고 하나만 쓴다.",
+      "0.004×150 = 0.6을 빼서 동기화 비율을 40%로 계산한다(곱셈 누적 대신 선형 계산).",
+      "172.9를 내림해 cycle 172로 답한다."
+     ]
+    },
+    {
+     "id": "D2b",
+     "label": "(b)",
+     "type": "long",
+     "points": 6,
+     "prompt_en": "Explain what phasing and prephasing are, what causes them, and why they make base quality decrease toward the end of an Illumina read. Also state why “a minor error” per cycle matters.",
+     "prompt_ko": "phasing과 prephasing이 무엇이고 무엇 때문에 생기는지, 그리고 왜 이것 때문에 Illumina read의 뒤쪽으로 갈수록 염기 품질이 떨어지는지 설명하시오. cycle당 ‘작은 오류’가 왜 문제가 되는지도 쓰시오.",
+     "model_answer": "- **정의**: 한 cluster에는 bridge amplification으로 만든 같은 주형의 복사본이 많다. 이상적으로는 모든 복사본에 매 cycle 같은 염기가 동시에(in synchronization) 붙는다. phasing은 일부 복사본이 뒤처지는 것이다. prephasing은 일부 복사본이 한 염기 또는 여러 염기 앞서가는 것이다.\n- **원인**: 종결기(terminator) 제거가 불완전하거나 한 cycle에서 염기 추가에 실패하면 뒤처진다. 한 cycle에 염기가 둘 이상 붙으면 앞서간다(보강 설명).\n- **품질 저하 이유**: 어긋난 복사본은 다른 위치의 염기를 읽어 다른 색을 낸다. cluster의 신호가 섞이므로 염기 호출이 어려워진다. 어긋난 복사본의 비율은 cycle마다 쌓인다. 그래서 첫 몇 cycle 뒤 중간 cycle의 품질이 가장 높고, read 뒤쪽으로 갈수록 품질 점수가 떨어진다.\n- **작은 오류가 문제인 이유**: cycle당 비율은 작아도 cycle 수만큼 누적된다. (a)처럼 0.4%가 150 cycle 동안 쌓이면 절반 가까이 어긋난다. 이 누적이 read 길이를 제한한다.\n- 주의: 여기서 phasing은 복사본 비동기화이며 haplotype phasing과 다른 뜻이다.\n\n(week4 p35–37, 필기 W4-1)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "phasing(뒤처짐)과 prephasing(앞서감)을 cluster 안 복사본 동기화로 정의"
+      },
+      {
+       "pts": 1,
+       "text": "원인: 종결기 제거 실패·cycle 누락 또는 한 cycle에 둘 이상 붙음"
+      },
+      {
+       "pts": 2,
+       "text": "신호가 섞이고 cycle마다 누적되어 뒤쪽 품질 저하"
+      },
+      {
+       "pts": 1,
+       "text": "작은 오류의 누적이 read 길이를 제한한다는 설명"
+      }
+     ],
+     "mistakes": [
+      "phasing을 부계·모계 haplotype을 나누는 것으로 설명한다.",
+      "품질 저하를 시약이 떨어지거나 DNA가 끊어져서라고만 쓴다.",
+      "cluster 안 복사본이 하나뿐이라고 생각해 신호 혼합을 설명하지 못한다."
+     ]
+    },
+    {
+     "id": "D2c",
+     "label": "(c)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "Ultima UG 100 uses flow-based sequencing. The flow order is T-A-C-G (repeated), and one bead gives the signal series 1, 0, 2, 1, 0, 3, 0, 0, 2, 1, 0, 1.\n(i) Decode the sequence read from this bead.\n(ii) Which error type dominates in this chemistry, and why?\n(iii) Give two design features that let Ultima lower the sequencing cost.",
+     "prompt_ko": "Ultima UG 100은 flow-based sequencing을 쓴다. flow 순서는 T-A-C-G(반복)이고, bead 하나의 신호가 1, 0, 2, 1, 0, 3, 0, 0, 2, 1, 0, 1로 나왔다.\n(i) 이 bead에서 읽은 서열을 쓰시오.\n(ii) 이 화학에서 주된 오류 유형은 무엇이며 그 이유는 무엇인가?\n(iii) Ultima가 시퀀싱 비용을 낮춘 설계 특징 두 가지를 쓰시오.",
+     "model_answer": "**(i) 해독**\nflow 한 번에 한 종류의 뉴클레오타이드만 흘리고, 신호 크기는 그 flow에서 붙은 염기 수에 비례한다.\n\n| flow | T | A | C | G | T | A | C | G | T | A | C | G |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| 신호 | 1 | 0 | 2 | 1 | 0 | 3 | 0 | 0 | 2 | 1 | 0 | 1 |\n| 염기 | T | – | CC | G | – | AAA | – | – | TT | A | – | G |\n\n0이 아닌 칸을 차례로 이으면 **5′-TCCGAAATTAG-3′**(11염기)다. 신호 합 1+2+1+3+2+1+1 = 11과 맞는다.\n\n**(ii) 주된 오류**\n치환 오류는 아주 적다. **긴 homopolymer의 indel 오류**가 주된 약점이다. 같은 염기가 연속이면 한 flow에서 모두 붙고 그 개수를 신호 크기로 센다. 길이가 길수록 n과 n+1의 신호 차이 비율이 작아진다. 3과 4는 약 33% 차이지만 8과 9는 12.5% 차이다(보강 설명). 개수를 틀리면 삽입·결손이 된다. Ultima는 기계학습으로 homopolymer 길이 판정을 개선한다.\n\n**(iii) 비용을 낮춘 특징 (두 가지)**\n- reversible terminator를 쓰지 않고 천연에 가까운 뉴클레오타이드를 쓴다. 염기당 시약비가 낮고 검출이 단순하다.\n- 정밀한 flow cell 대신 열린 실리콘 wafer(지름 200 mm)를 쓴다. 원판이 돌며 시약을 얇게 펴고 카메라가 넓은 면적을 찍는다. 반도체 산업의 대량 생산 이점을 빌린다.\n- 이 밖에 단순한 광학 end-point 검출도 인정한다.\n\n(week6 p17, p20–22, week4 p63)",
+     "rubric": [
+      {
+       "pts": 3,
+       "text": "서열 TCCGAAATTAG를 바르게 해독(homopolymer 길이 하나 틀리면 2점, 둘 이상 틀리면 1점)"
+      },
+      {
+       "pts": 2,
+       "text": "homopolymer indel이 주된 오류이고 신호 비율 차이가 작아져 개수를 틀린다는 이유"
+      },
+      {
+       "pts": 2,
+       "text": "비용 절감 특징 두 가지(no reversible terminator·천연 뉴클레오타이드, wafer·no flow cell, end-point 검출 중) 각 1점"
+      }
+     ],
+     "mistakes": [
+      "신호 2를 염기 하나로 읽거나 0인 flow에도 염기를 넣는다.",
+      "Ultima의 주된 오류를 치환(substitution) 오류로 쓴다.",
+      "flow 순서를 슬라이드 예(T-G-C-A)로 착각해 해독한다."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D3",
+   "title": "CIGAR·MAPQ·clipping과 WIG vs BED",
+   "topic": "c5 파일 형식",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "A SAM record contains the following fields (other fields omitted):\n> POS = 20001, MAPQ = 23, CIGAR = 5S12M2I8M4D10M3S",
+   "intro_ko": "어떤 SAM record에 다음 필드가 있다(나머지 필드는 생략).\n> POS = 20001, MAPQ = 23, CIGAR = 5S12M2I8M4D10M3S",
+   "parts": [
+    {
+     "id": "D3a",
+     "label": "(a)",
+     "type": "short",
+     "points": 6,
+     "prompt_en": "For this record, calculate (i) the length of SEQ, (ii) the number of reference bases covered and the 1-based reference position of the last aligned base, (iii) the probability that the mapping position is wrong. (iv) If the same alignment were written with hard clipping instead of soft clipping, give the CIGAR and the SEQ length.",
+     "prompt_ko": "이 record에 대해 (i) SEQ의 길이, (ii) reference에서 덮는 염기 수와 마지막으로 정렬된 염기의 reference 위치(1-based), (iii) mapping 위치가 틀렸을 확률을 구하시오. (iv) 같은 정렬을 soft clipping 대신 hard clipping으로 쓰면 CIGAR와 SEQ 길이는 어떻게 되는가?",
+     "model_answer": "1. **(i) SEQ 길이**: read 염기를 쓰는 동작은 S, M, I다. $5+12+2+8+10+3 = 40$ nt다. D는 read 염기를 쓰지 않으므로 세지 않는다.\n2. **(ii) reference 구간**: reference를 덮는 동작은 M과 D다. $12+8+4+10 = 34$ bp다. POS는 첫 번째 정렬된(M) 염기의 위치이므로 마지막 위치는 $20001+34-1 = 20034$다. 정렬 구간은 20001–20034다.\n3. **(iii) MAPQ**: $\\text{MAPQ} = -10\\log_{10}P$이므로 $P = 10^{-23/10} = 10^{-2.3} \\approx 0.0050$이다. 위치가 틀렸을 확률은 **약 0.5%**다.\n4. **(iv) hard clipping**: CIGAR는 `5H12M2I8M4D10M3H`다. hard clip된 8염기는 SEQ에서 지워지므로 SEQ 길이는 $40-5-3 = 32$ nt다. POS는 20001 그대로다.\n\n(week5 p36–39. POS가 clipping과 무관하다는 점은 보강 설명)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "SEQ 40 nt"
+      },
+      {
+       "pts": 2,
+       "text": "reference 34 bp, 끝 위치 20034 (각 1점)"
+      },
+      {
+       "pts": 1,
+       "text": "P = 10^−2.3 ≈ 0.005 = 0.5%"
+      },
+      {
+       "pts": 2,
+       "text": "5H12M2I8M4D10M3H (1점)와 SEQ 32 nt (1점)"
+      }
+     ],
+     "mistakes": [
+      "SEQ 길이에 D를 더하거나 S를 빼서 32나 44로 쓴다.",
+      "reference 길이에 I를 넣거나 D를 빼서 끝 위치를 틀린다.",
+      "끝 위치를 20001+34 = 20035로 쓴다(1-based에서 −1을 빼먹음).",
+      "hard clipping이면 POS가 clip 길이만큼 바뀐다고 쓴다."
+     ]
+    },
+    {
+     "id": "D3b",
+     "label": "(b)",
+     "type": "long",
+     "points": 4,
+     "prompt_en": "(i) Does “12M” mean that 12 read bases are identical to the reference? (ii) Explain the difference between MAPQ and the base qualities in the QUAL field, and what MAPQ = 0 typically indicates. (iii) When is hard clipping used instead of soft clipping?",
+     "prompt_ko": "(i) “12M”은 read 12염기가 reference와 같다는 뜻인가? (ii) MAPQ와 QUAL 필드의 염기 품질은 어떻게 다른지, MAPQ = 0은 보통 무엇을 뜻하는지 설명하시오. (iii) soft clipping 대신 hard clipping은 언제 쓰는가?",
+     "model_answer": "- **(i) 아니다.** M은 alignment match다. 정렬된 구간이라는 뜻이며 같은 염기라는 뜻이 아니다. aligner는 보통 mismatch 2–3개를 허용하므로 12M 안에 mismatch가 있을 수 있다.\n- **(ii) MAPQ vs QUAL**: MAPQ(SAM 5번 필드)는 read마다 하나다. read가 놓인 위치가 틀렸을 확률을 Phred 척도의 정수로 쓴다. QUAL(SAM 11번 필드)은 염기마다 하나다. 각 base call이 틀렸을 확률을 ASCII Phred+33으로 쓴다. **MAPQ 0은 multi-mapper**다. 똑같이 좋은 자리가 2곳 이상이어서(예: 반복 서열) 위치가 틀렸을 확률이 100%로 매겨진다. 보통 걸러 낸다.\n- **(iii) hard clipping**: soft clipping은 정렬 안 된 끝을 표시하되 서열을 SEQ에 남긴다. hard clipping은 서열을 SEQ에서 지운다. read가 여러 곳에 나뉘어 붙을 때(multi-part alignment) 전체 서열을 여러 번 적지 않으려고 쓴다.\n\n(week5 p31–39)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "M은 match 또는 mismatch, 같은 염기가 아님"
+      },
+      {
+       "pts": 2,
+       "text": "MAPQ는 read당 위치 오류 확률, QUAL은 염기당 base call 오류 확률 (1점), MAPQ 0 = multi-mapper (1점)"
+      },
+      {
+       "pts": 1,
+       "text": "hard clip은 서열을 지움, multi-part alignment에서 중복 기록을 피하려고 씀"
+      }
+     ],
+     "mistakes": [
+      "10M은 10개 염기가 모두 일치한다는 뜻이라고 쓴다.",
+      "MAPQ와 QUAL을 같은 값으로 보거나 MAPQ가 염기마다 있다고 쓴다.",
+      "MAPQ 0을 가장 확실한 정렬로 해석한다."
+     ]
+    },
+    {
+     "id": "D3c",
+     "label": "(c)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "For each dataset, choose BED, WIG variableStep, or WIG fixedStep and justify: (i) 18,000 ChIP-seq peak regions with names and strand; (ii) read coverage averaged in consecutive 50-bp bins across a chromosome; (iii) signal values measured only at a few hundred irregularly spaced positions.\nThen, for the WIG lines “fixedStep chrom=chr2 start=10001 step=50” followed by the values 4, 9, 13, 7, give the position of the value 13.",
+     "prompt_ko": "다음 데이터마다 BED, WIG variableStep, WIG fixedStep 중 하나를 고르고 이유를 쓰시오. (i) 이름과 strand가 있는 ChIP-seq peak 구간 18,000개, (ii) 한 염색체 전체를 연속된 50 bp bin으로 나눠 평균한 read coverage, (iii) 불규칙한 간격의 수백 개 위치에서만 잰 신호 값.\n이어서 WIG 줄 “fixedStep chrom=chr2 start=10001 step=50” 다음에 값 4, 9, 13, 7이 있을 때, 값 13의 위치를 쓰시오.",
+     "model_answer": "| 데이터 | 형식 | 이유 |\n|---|---|---|\n| (i) peak 구간 18,000개 | BED | BED는 구간(feature)을 annotation track으로 그리는 형식이다. chrom, chromStart, chromEnd에 name(4번)과 strand(6번) 필드를 쓸 수 있다. |\n| (ii) 50 bp bin coverage | WIG fixedStep | WIG는 연속값을 신호 track으로 그린다. 간격이 일정하므로 시작과 step을 한 번만 쓰고 값만 나열하는 fixedStep이 더 압축적이다. |\n| (iii) 불규칙 위치의 신호 | WIG variableStep | 데이터 점 사이 간격이 불규칙하므로 줄마다 “위치 값”을 쓴다. |\n\n**값 13의 위치**: fixedStep의 값은 start부터 step 간격으로 놓인다. 4는 10001, 9는 10051, 13은 **10101**, 7은 10151이다. WIG는 1-based이므로 chr2의 10101번 염기다.\n\n(week5 p40–43, p49. fixedStep 위치 계산은 보강 설명)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "(i) BED와 이유(구간 annotation, name·strand 필드)"
+      },
+      {
+       "pts": 1,
+       "text": "(ii) fixedStep과 이유(일정 간격, 압축)"
+      },
+      {
+       "pts": 1,
+       "text": "(iii) variableStep과 이유(불규칙 간격, 줄마다 위치 값)"
+      },
+      {
+       "pts": 2,
+       "text": "값 13의 위치 10101"
+      }
+     ],
+     "mistakes": [
+      "연속 신호를 BED로 저장해야 한다고 쓴다.",
+      "fixedStep과 variableStep의 용도를 바꿔 쓴다.",
+      "값 13의 위치를 10001+3×50 = 10151로 세거나 0-based로 바꿔 10100으로 쓴다."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D4",
+   "title": "RNA-seq QC: mapping rate·PCR duplicate·3′ bias·aligner",
+   "topic": "c7 RNA-seq",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "Three human RNA-seq libraries gave the following post-alignment QC values:\n> Library L1: unique mapping 86%, PCR duplicates 9%\n> Library L2: unique mapping 38%, PCR duplicates 11%\n> Library L3: unique mapping 84%, PCR duplicates 63%",
+   "intro_ko": "사람 RNA-seq 라이브러리 세 개의 정렬 뒤 QC 값이 다음과 같다.\n> 라이브러리 L1: unique mapping 86%, PCR duplicate 9%\n> 라이브러리 L2: unique mapping 38%, PCR duplicate 11%\n> 라이브러리 L3: unique mapping 84%, PCR duplicate 63%",
+   "parts": [
+    {
+     "id": "D4a",
+     "label": "(a)",
+     "type": "short",
+     "points": 5,
+     "prompt_en": "Interpret the QC values of L1, L2 and L3 using typical reference ranges. For L2, list what you would check first. For L3, state what the duplicate rate indicates and why removing duplicates is debatable in RNA-seq (unlike ChIP-seq).",
+     "prompt_ko": "일반적인 기준 범위로 L1, L2, L3의 QC 값을 해석하시오. L2는 먼저 무엇을 확인할지 쓰시오. L3는 duplicate 비율이 무엇을 뜻하는지, 그리고 RNA-seq에서는 (ChIP-seq과 달리) duplicate 제거가 왜 논란인지 쓰시오.",
+     "model_answer": "- **기준**: RNA-seq 라이브러리의 unique mapping은 보통 80–90%다. PCR duplicate 1–15%는 복잡도가 높은(high complexity) 라이브러리, 50% 초과는 복잡도가 낮은(low complexity) 라이브러리다.\n- **L1**: 두 값 모두 정상 범위다.\n- **L2**: mapping rate가 비정상적으로 낮다. 먼저 맞는 참조 유전체(종·버전, decoy 포함 여부)를 썼는지 확인한다. 다음으로 오염을 확인한다. 붙지 않은 read를 BLAST로 검색해 어디서 왔는지 찾는다.\n- **L3**: duplicate 63%는 **복잡도가 낮은 라이브러리**를 뜻한다. 시작 분자가 적어 PCR(8–13 cycle) 복사본이 많이 시퀀싱되었다.\n- **RNA-seq에서 논란인 이유**: ChIP-seq에서는 duplicate를 지운다. RNA-seq에서는 아주 많이 발현되는 유전자에서 서로 다른 RNA 분자가 우연히 같은 위치의 조각을 만들 수 있다. 이 read는 진짜 발현 신호이므로 모두 지우면 고발현 유전자의 발현량이 낮게 잡힌다(보강 설명).\n\n(week7 p41–42)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "기준 범위(unique 80–90%, duplicate 1–15% 정상, 50% 초과 low complexity)와 L1 정상"
+      },
+      {
+       "pts": 2,
+       "text": "L2: 참조 유전체 확인, 오염 확인, BLAST 검색 중 둘 이상"
+      },
+      {
+       "pts": 1,
+       "text": "L3: low complexity library"
+      },
+      {
+       "pts": 1,
+       "text": "RNA-seq 논란 이유: 고발현 유전자의 같은 위치 read가 실제 발현일 수 있음(ChIP-seq은 제거)"
+      }
+     ],
+     "mistakes": [
+      "duplicate 63%를 발현이 높다는 좋은 신호로 해석한다.",
+      "mapping rate가 낮으면 aligner의 mismatch 허용만 늘리면 된다고 쓴다.",
+      "RNA-seq에서도 duplicate는 반드시 제거해야 한다고 단정한다."
+     ]
+    },
+    {
+     "id": "D4b",
+     "label": "(b)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "A student aligned these RNA-seq reads with a DNA aligner (e.g., BWA) that has no splice awareness. What happens to a read that spans an exon–exon junction, and why? What alignment strategy should be used instead, and what can be done when no high-quality annotation exists?",
+     "prompt_ko": "한 학생이 이 RNA-seq read를 splice를 인식하지 못하는 DNA aligner(예: BWA)로 정렬했다. exon–exon junction을 걸친 read는 어떻게 되며 왜 그런가? 대신 어떤 정렬 전략을 써야 하며, 질 좋은 annotation이 없을 때는 무엇을 할 수 있는가?",
+     "model_answer": "- **문제**: RNA-seq read는 splicing이 끝난 RNA에서 만든 cDNA에서 온다. 그래서 read 하나가 exon 경계를 걸쳐 두 exon에 나뉘어 있을 수 있다. 참조 유전체에서는 두 exon 사이에 intron이 있다. splice를 인식하지 못하는 DNA aligner는 intron 크기의 큰 gap을 허용하지 않는다. 그래서 junction read는 정렬되지 않거나 끝이 잘린(soft-clipped) 채로 붙는다(보강 설명). exon 경계의 read를 잃고 isoform 구분도 어려워진다.\n- **대안**: **spliced (splice-aware) alignment**를 쓴다. read 안에 intron 자리의 gap을 허용하는 aligner로 참조 유전체에 정렬한다. 예: STAR, HISAT, TopHat.\n- **annotation이 없을 때**: 정렬된 read로 transcriptome assembly를 한다. StringTie, SOAPdenovo-Trans는 정렬에서 찾은 gap으로 exon 경계와 splice site 후보를 정한다. 비정상 전사물을 볼 때도 유용하다.\n\n(week7 p43–46)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "junction read는 intron 자리의 큰 gap이 필요해 DNA aligner로는 정렬 실패 또는 clipping, 이유(cDNA가 spliced RNA에서 옴)"
+      },
+      {
+       "pts": 2,
+       "text": "splice-aware aligner와 예(STAR, HISAT, TopHat 중 하나 이상)"
+      },
+      {
+       "pts": 1,
+       "text": "annotation이 없으면 transcriptome assembly(StringTie 등)"
+      }
+     ],
+     "mistakes": [
+      "RNA-seq read는 DNA와 같은 염기이므로 DNA aligner를 그대로 써도 된다고 쓴다.",
+      "문제의 원인을 RNA의 U 염기 때문이라고 쓴다.",
+      "alignment-free 도구가 splice-aware aligner라고 쓴다."
+     ]
+    },
+    {
+     "id": "D4c",
+     "label": "(c)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "Gene-body coverage of L1 (poly(A)-enriched) shows read coverage rising steeply toward the 3′ end of transcripts. Explain why this 3′ bias arises, whether it is larger for longer RNAs, and how it affects the quantification of isoforms that share a common 3′ end. Which library method in the lecture showed relatively even coverage?",
+     "prompt_ko": "L1(poly(A) enrichment)의 gene body coverage를 보니 전사물의 3′ 끝으로 갈수록 coverage가 가파르게 높아진다. 이 3′ bias가 왜 생기는지, 긴 RNA에서 더 큰지, 3′ 끝을 공유하는 isoform의 정량에 어떤 영향을 주는지 설명하시오. 수업에서 상대적으로 고른 coverage를 보인 라이브러리 방법은 무엇인가?",
+     "model_answer": "- **원인**: poly(A) enrichment는 oligo-dT로 RNA의 3′ poly(A) 꼬리를 잡는다. 그래서 3′ 끝부터 회수된다. RNA가 중간에 끊겨 있으면 poly(A)가 있는 3′ 조각만 잡히고 5′ 쪽은 빠진다. 그 결과 3′ 쪽 coverage가 높다.\n- **긴 RNA**: **긴 RNA일수록 bias가 크다.** 3′ 끝에서 먼 5′ 쪽이 중간에 끊길 기회가 많아 5′ 쪽 coverage가 더 많이 떨어진다.\n- **isoform 정량**: 3′ 끝을 공유하는 isoform은 구분하기 어렵다. read가 3′ 쪽에 몰리면 isoform을 가르는 5′ 쪽 exon의 read가 부족하다. 그래서 isoform별 정량이 부정확해진다.\n- **고른 방법**: rRNA depletion(Ribo) 라이브러리는 상대적으로 고르고 3′ 끝에서 오히려 낮다.\n\n(week7 p51–52. 원인과 두 질문의 답은 보강 설명)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "oligo-dT로 3′ poly(A)부터 회수, 끊긴 RNA는 3′ 조각만 잡힘"
+      },
+      {
+       "pts": 1,
+       "text": "긴 RNA일수록 bias가 큼과 이유"
+      },
+      {
+       "pts": 1,
+       "text": "3′ 끝을 공유하는 isoform 구분이 어려움(5′ exon read 부족)"
+      },
+      {
+       "pts": 1,
+       "text": "rRNA depletion이 상대적으로 고름"
+      }
+     ],
+     "mistakes": [
+      "3′ bias가 rRNA depletion 라이브러리의 특징이라고 쓴다.",
+      "짧은 RNA일수록 3′ bias가 크다고 쓴다.",
+      "3′ bias가 isoform 정량에는 영향이 없다고 쓴다."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D5",
+   "title": "ChIP-seq vs CUT&RUN vs CUT&Tag와 differential peak",
+   "topic": "c10·c11 ChIP-seq",
+   "points": 20,
+   "suggested_min": 28,
+   "intro_en": "",
+   "intro_ko": "",
+   "parts": [
+    {
+     "id": "D5a",
+     "label": "(a)",
+     "type": "short",
+     "points": 6,
+     "prompt_en": "You have only 150,000 sorted cells per sample and want to profile a histone modification (H3K4me3) in 12 samples. Using the typical requirements presented in the lecture, (i) state which of ChIP-seq, CUT&RUN and CUT&Tag can be performed with this input, and (ii) calculate the total sequencing reads needed for the 12 samples with ChIP-seq versus CUT&Tag (use the minimum ChIP-seq depth and the maximum CUT&Tag depth).",
+     "prompt_ko": "시료마다 선별한(sorted) 세포가 150,000개뿐이고, 시료 12개에서 히스톤 변형(H3K4me3)을 측정하려 한다. 수업에서 제시한 일반적인 요구 조건으로 (i) ChIP-seq, CUT&RUN, CUT&Tag 중 이 입력량으로 할 수 있는 방법을 쓰고, (ii) 시료 12개에 필요한 전체 시퀀싱 read 수를 ChIP-seq과 CUT&Tag로 각각 계산하시오(ChIP-seq은 최소 깊이, CUT&Tag은 최대 깊이를 쓴다).",
+     "model_answer": "**(i) 가능한 방법**\n| 방법 | 필요한 세포 수 | 150,000개로 가능한가 |\n|---|---|---|\n| ChIP-seq | 1 million 초과 | 불가 |\n| CUT&RUN | 500K | 불가 |\n| CUT&Tag | 100K | **가능** |\n\nH3K4me3는 histone PTM이므로 CUT&Tag의 이상적 표적(histone PTMs & select validated targets)에 든다. 따라서 **CUT&Tag**를 고른다.\n\n**(ii) 시퀀싱 양**\n1. ChIP-seq: 시료당 30 million reads 초과가 필요하다. $12 \\times 30\\text{M} = 360\\text{M}$ reads보다 많다.\n2. CUT&Tag: 시료당 3–5 million reads다. 최대 깊이로 잡아도 $12 \\times 5\\text{M} = 60\\text{M}$ reads다.\n3. ChIP-seq은 CUT&Tag보다 최소 6배 많은 read가 필요하다.\n\n(week11 p30)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "ChIP-seq >1M, CUT&RUN 500K, CUT&Tag 100K 요구량 제시"
+      },
+      {
+       "pts": 2,
+       "text": "CUT&Tag만 가능하다는 결론(histone PTM 표적 언급 포함)"
+      },
+      {
+       "pts": 2,
+       "text": "ChIP-seq 360M reads 초과, CUT&Tag 60M reads (각 1점)"
+      },
+      {
+       "pts": 1,
+       "text": "최소 6배 차이"
+      }
+     ],
+     "mistakes": [
+      "CUT&RUN도 150,000개로 가능하다고 쓴다.",
+      "시퀀싱 깊이를 ChIP-seq과 CUT&Tag가 같다고 보고 계산한다.",
+      "CUT&Tag도 >30M reads가 필요하다고 쓴다."
+     ]
+    },
+    {
+     "id": "D5b",
+     "label": "(b)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "Explain the limitations of ChIP-seq caused by crosslinking and how CUT&RUN and CUT&Tag avoid them. In your answer, compare how each method selects target DNA (enzyme, cleavage condition), explain why CUT&RUN/CUT&Tag have higher signal-to-noise and need fewer reads, and why CUT&Tag can go directly to PCR without library preparation.",
+     "prompt_ko": "crosslinking 때문에 생기는 ChIP-seq의 한계와 CUT&RUN·CUT&Tag가 이를 피하는 방법을 설명하시오. 답안에서 각 방법이 표적 DNA를 고르는 방식(효소, 절단 조건)을 비교하고, CUT&RUN·CUT&Tag의 signal-to-noise가 높고 read가 적게 드는 이유, CUT&Tag가 라이브러리 제작 없이 바로 PCR로 갈 수 있는 이유를 쓰시오.",
+     "model_answer": "**Crosslinking의 한계**\n- over-crosslinking은 염색질 조각내기 효율을 낮춘다.\n- 단백질–단백질, 단백질–DNA 가교가 늘어 항체가 인식하는 부위(epitope)를 가린다. 염색질을 조각내고 회수하기도 어려워진다.\n- ChIP-seq은 세포가 많이 필요하고(>1 million) signal:noise가 낮다.\n\n**표적 DNA를 고르는 방식**\n| 방법 | 고르는 방식 | 효소·조건 | adapter |\n|---|---|---|---|\n| ChIP-seq | 염색질 전체를 먼저 조각낸 뒤 항체로 골라 잡는다 | sonication 또는 MNase | ligation 필요 |\n| CUT&RUN | 투과된 세포 안에서 항체가 찾은 표적 주변만 잘라 방출시킨다 | Protein A-MNase, Ca²⁺, 0 °C | ligation 필요 |\n| CUT&Tag | 표적 주변을 자르면서 adapter를 끼워 넣는다(tagmentation) | Protein A-Tn5, Mg²⁺, 37 °C | 불필요 |\n\n**S/N이 높고 read가 적게 드는 이유**\nCUT&RUN·CUT&Tag은 유전체 전체를 부수지 않는다. 항체가 결합한 표적 주변 DNA만 잘려 나온다. 그래서 배경 DNA가 적게 섞이고 signal:noise가 높다. 같은 신호를 얻는 데 3–5 million reads면 충분하다. 고정이 필수가 아니므로 가교 문제도 피한다. 다만 가벼운 고정(0.1–1% formaldehyde, 1분)은 H3K27ac CUT&RUN 신호를 오히려 높였고 무거운 고정(1%, 10분)에서 신호가 약해졌다.\n\n**CUT&Tag가 바로 PCR로 가는 이유**\nTn5 transposase가 DNA를 자르는 동시에 시퀀싱 adapter를 끝에 붙인다. 따라서 end-repair와 adapter ligation 단계가 필요 없다.\n\n(week11 p16, p27–31, 필기 W11-2)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "crosslinking 한계: 조각내기 효율 저하, epitope 가림·회수 어려움"
+      },
+      {
+       "pts": 2,
+       "text": "세 방법의 표적 선택 방식 비교(pA-MNase Ca²⁺ 0 °C, pA-Tn5 Mg²⁺ 37 °C 포함)"
+      },
+      {
+       "pts": 2,
+       "text": "표적 주변만 잘라 배경이 적어 S/N 높고 3–5M reads로 충분"
+      },
+      {
+       "pts": 1,
+       "text": "Tn5가 자르며 adapter를 붙여 ligation 불필요"
+      }
+     ],
+     "mistakes": [
+      "CUT&Tag도 adapter ligation이 필요하다고 쓴다.",
+      "CUT&RUN에서는 어떤 고정도 하면 안 된다고 단정한다.",
+      "CUT&RUN이 Tn5를, CUT&Tag가 MNase를 쓴다고 바꿔 쓴다."
+     ]
+    },
+    {
+     "id": "D5c",
+     "label": "(c)",
+     "type": "long",
+     "points": 7,
+     "prompt_en": "H3K27ac peaks were compared between groups A and B with two biological replicates each (read counts in the peak):\n> Peak X: A = 180, 220; B = 420, 380\n> Peak Y: A = 100, 300; B = 600, 200\n(i) Why do we need to identify differential ChIP-seq peaks between cell types?\n(ii) Compute the group means and sample variances for each peak. For which peak is the conclusion “B is more active than A” more reliable, and why?\n(iii) Under the negative binomial model used in the lecture, compute the variance of a peak with mean μ = 200 when the dispersion φ = 0.01 and when φ = 0.5, and explain why a negative binomial rather than a Poisson model is used.",
+     "prompt_ko": "H3K27ac peak를 실험군 A와 B에서 biological replicate 두 개씩으로 비교했다(peak 안의 read 수).\n> Peak X: A = 180, 220; B = 420, 380\n> Peak Y: A = 100, 300; B = 600, 200\n(i) 세포 유형 사이의 differential ChIP-seq peak를 왜 찾아야 하는가?\n(ii) 각 peak에서 실험군별 평균과 표본 분산을 구하시오. “B가 A보다 활성이 높다”는 결론이 더 믿을 만한 peak는 어느 것이며 왜 그런가?\n(iii) 수업의 negative binomial 모형에서 평균 μ = 200인 peak의 분산을 dispersion φ = 0.01일 때와 φ = 0.5일 때 각각 구하고, Poisson 대신 negative binomial을 쓰는 이유를 설명하시오.",
+     "model_answer": "**(i) differential peak가 필요한 이유**\n세포 유형 특이적 유전자 발현이 세포 정체성(cellular identity)을 정한다. 이 발현은 세포 유형 특이적 enhancer가 담당한다. 조건 사이에 달라지는 peak를 찾으면 그 enhancer와 결합하는 TF를 찾을 수 있다. 이것이 핵심 유전자 조절 네트워크(core gene regulatory network)다.\n\n**(ii) 평균과 표본 분산**\n| peak | A 평균 | A 표본 분산 | B 평균 | B 표본 분산 |\n|---|---|---|---|---|\n| X | 200 | 800 | 400 | 800 |\n| Y | 200 | 20,000 | 400 | 80,000 |\n\n계산 예: Peak Y의 A는 $\\frac{(100-200)^2+(300-200)^2}{2-1} = 20{,}000$이다.\n두 peak는 평균이 똑같이 200 대 400이다. **Peak X**의 결론이 더 믿을 만하다. X는 replicate끼리 잘 맞아 분산이 작다. Y는 replicate 사이 흩어짐이 커서 A와 B의 차이가 우연일 수 있다. 평균 차이만이 아니라 replicate 분산까지 보아야 한다.\n\n**(iii) NB 분산**\n1. 모형은 $Y_{gi} \\sim \\mathrm{NB}(M_i p_{gj}, \\phi_g)$이고 분산은 $\\mu(1+\\mu\\phi)$다.\n2. $\\phi = 0.01$: $200 \\times (1 + 200 \\times 0.01) = 200 \\times 3 = 600$이다.\n3. $\\phi = 0.5$: $200 \\times (1 + 200 \\times 0.5) = 200 \\times 101 = 20{,}200$이다.\n4. Poisson은 분산이 평균과 같다(200). 실제 replicate 사이의 분산은 평균보다 크다(over-dispersion). NB는 dispersion $\\phi$로 이 과분산을 담는다. $\\phi = 0$이면 Poisson과 같다(보강 설명).\n\n(week12 p34, p36–38)",
+     "rubric": [
+      {
+       "pts": 2,
+       "text": "cell-type specific enhancer가 세포 정체성을 정하는 발현을 만들고, TF와 core regulatory network를 찾기 위함"
+      },
+      {
+       "pts": 2,
+       "text": "평균(200, 400)과 표본 분산(X 800·800, Y 20,000·80,000) 계산"
+      },
+      {
+       "pts": 1,
+       "text": "Peak X가 더 믿을 만함, replicate 분산이 작기 때문"
+      },
+      {
+       "pts": 1,
+       "text": "NB 분산 600과 20,200"
+      },
+      {
+       "pts": 1,
+       "text": "Poisson은 분산 = 평균, NB는 over-dispersion을 dispersion φ로 담음"
+      }
+     ],
+     "mistakes": [
+      "평균 차이가 같으므로 두 peak의 결론이 똑같이 믿을 만하다고 쓴다.",
+      "표본 분산을 n−1 대신 n으로 나눠 Y의 A 분산을 10,000으로 쓴다(이 경우 방식을 밝히면 부분 인정).",
+      "NB 분산을 μ + φ로 계산한다.",
+      "replicate 하나의 값(예: Peak Y의 첫 replicate 100 vs 600)만으로 차이를 결론 낸다."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D6",
+   "title": "Imaging vs 3C vs Hi-C, A/B compartment vs TAD",
+   "topic": "c12–c14 3D genome",
+   "points": 15,
+   "suggested_min": 20,
+   "intro_en": "",
+   "intro_ko": "",
+   "parts": [
+    {
+     "id": "D6a",
+     "label": "(a)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "Choose the most appropriate method among FISH (imaging), 3C and Hi-C for each goal and justify: (i) testing whether one candidate enhancer 300 kb away contacts the promoter of gene X in a cell population; (ii) discovering, without prior hypothesis, all long-range contacts across the genome; (iii) measuring cell-to-cell variation in the physical distance between two loci. State what imaging and 3C-based methods measure differently.",
+     "prompt_ko": "다음 목표마다 FISH(imaging), 3C, Hi-C 중 가장 알맞은 방법을 고르고 이유를 쓰시오. (i) 세포 집단에서 300 kb 떨어진 후보 enhancer 하나가 유전자 X의 promoter와 접촉하는지 검정, (ii) 가설 없이 유전체 전체의 장거리 접촉을 모두 찾기, (iii) 두 locus 사이 물리적 거리의 세포 간 차이 측정. imaging과 3C 계열 방법이 재는 것이 어떻게 다른지도 쓰시오.",
+     "model_answer": "**재는 것의 차이**: imaging(FISH)은 공간 거리(spatial distance)를 잰다. 대체로 단일 세포 단위이고 probe glare 밖이면 어떤 거리든 잰다. 3C 계열은 capture radius 안의 접촉 빈도(contact frequency)를 잰다. 대체로 세포 집단 평균이고 capture radius 밖의 거리는 알 수 없다.\n\n| 목표 | 방법 | 이유 |\n|---|---|---|\n| (i) 후보 enhancer 하나와 promoter X | 3C | 미리 정한 두 locus의 접촉을 locus-specific primer와 PCR로 잰다(one-vs-one). 가설이 있는 한 쌍을 검정하기에 알맞다. |\n| (ii) 유전체 전체 접촉 탐색 | Hi-C | biotin으로 연결부를 농축하고 paired-end 시퀀싱해 유전체 전체의 접촉 쌍을 한 번에 얻는다(all-vs-all). 3C는 처리량이 낮고 모르는 상호작용을 찾지 못한다. |\n| (iii) 세포 간 거리 차이 | FISH | 단일 세포에서 실제 공간 거리를 잰다. 3C 계열은 집단 평균 접촉 빈도라 세포 간 거리 분포를 보여 주지 못한다. |\n\n(week13 p21–25, p32, week14 p4–5, 필기 W13-1, W14-1)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "imaging은 단일 세포 공간 거리, 3C 계열은 집단 접촉 빈도(capture radius)"
+      },
+      {
+       "pts": 1,
+       "text": "(i) 3C와 이유(미리 정한 한 쌍, PCR)"
+      },
+      {
+       "pts": 2,
+       "text": "(ii) Hi-C와 이유(biotin 농축·시퀀싱으로 genome-wide, 3C의 한계)"
+      },
+      {
+       "pts": 1,
+       "text": "(iii) FISH와 이유(단일 세포 실제 거리)"
+      }
+     ],
+     "mistakes": [
+      "Hi-C contact map의 색을 물리적 거리로 해석한다.",
+      "FISH가 유전체 전체의 접촉을 한 번에 찾는다고 쓴다.",
+      "3C로 미지의 상호작용을 유전체 전체에서 찾을 수 있다고 쓴다."
+     ]
+    },
+    {
+     "id": "D6b",
+     "label": "(b)",
+     "type": "long",
+     "points": 5,
+     "prompt_en": "Compare A/B compartments and TADs: how each appears in a Hi-C contact map, how each is identified computationally, whether each changes across cell types during differentiation, and how the two levels are related.",
+     "prompt_ko": "A/B compartment와 TAD를 비교하시오. 각각이 Hi-C contact map에서 어떻게 보이는지, 계산으로 어떻게 찾는지, 분화 중 세포 유형에 따라 바뀌는지, 두 층위가 어떤 관계인지 쓰시오.",
+     "model_answer": "| 항목 | A/B compartment | TAD |\n|---|---|---|\n| contact map 모습 | 대각선 밖의 체크무늬(plaid pattern)다. 서열상 떨어진 같은 종류의 구간끼리 더 자주 닿는다. | 대각선을 따라 줄지은 진한 사각형 블록이다. 45° 돌리면 삼각형이다. 안끼리 자주 닿고 이웃 TAD와는 덜 닿는다. |\n| 찾는 방법 | Observed/Expected 행렬의 Pearson 상관 행렬에 PCA를 한다. PC1 부호가 같은 구간을 묶는다. 부호는 임의라 활성 상태 등을 보고 A/B 이름을 붙인다. | Directionality Index(DI)로 접촉의 upstream·downstream 치우침을 잰다. DI가 −에서 +로 바뀌는 자리가 경계다. |\n| 세포 유형에 따른 변화 | 매우 역동적이다(highly dynamic). 같은 구간이 세포에 따라 A도 되고 B도 된다. | 경계가 분화 중 잘 유지되고 진화적으로도 보존된다. |\n| 성격 | A는 euchromatin(활성), B는 heterochromatin(비활성)이다. | 3D 크로마틴 구조의 기본 단위다. 사람 유전체에 2000–3000개다. |\n\n**관계**: compartment는 TAD보다 큰 층위다. 여러 TAD가 모여 compartment를 이룬다. 세포 상태가 바뀌면 **TAD 경계는 유지된 채 TAD 단위로 A와 B 사이를 옮겨 간다.**\n\n(week14 p17–23, p26–31, week15 p5–8, p20)",
+     "rubric": [
+      {
+       "pts": 1,
+       "text": "contact map 모습: plaid pattern vs 대각선 블록"
+      },
+      {
+       "pts": 1,
+       "text": "찾는 방법: PCA(PC1 부호) vs DI"
+      },
+      {
+       "pts": 1,
+       "text": "세포 유형: A/B는 역동적, TAD 경계는 유지·보존"
+      },
+      {
+       "pts": 2,
+       "text": "관계: compartment가 더 큰 층위, TAD 단위로 A/B 전환(경계 유지)"
+      }
+     ],
+     "mistakes": [
+      "분화하면 TAD 경계가 크게 다시 그려진다고 쓴다.",
+      "PC1이 양수면 자동으로 compartment A라고 쓴다.",
+      "TAD가 compartment보다 큰 단위라고 쓴다."
+     ]
+    },
+    {
+     "id": "D6c",
+     "label": "(c)",
+     "type": "short",
+     "points": 5,
+     "prompt_en": "Three consecutive bins along a chromosome (bin 1 → bin 3, left to right) have the following numbers of Hi-C reads mapping within 2 Mb upstream (A) and downstream (B):\n> bin 1: A = 40, B = 160\n> bin 2: A = 150, B = 50\n> bin 3: A = 20, B = 180\nUsing the directionality index $DI = \\frac{B-A}{|B-A|}\\left(\\frac{(A-E)^2}{E}+\\frac{(B-E)^2}{E}\\right)$ with $E = \\frac{A+B}{2}$, compute DI for each bin and state where a TAD boundary lies.",
+     "prompt_ko": "한 염색체를 따라 이어진 bin 세 개(왼쪽부터 bin 1, 2, 3)에서 upstream 2 Mb 안(A)과 downstream 2 Mb 안(B)으로 map되는 Hi-C read 수가 다음과 같다.\n> bin 1: A = 40, B = 160\n> bin 2: A = 150, B = 50\n> bin 3: A = 20, B = 180\nDirectionality index $DI = \\frac{B-A}{|B-A|}\\left(\\frac{(A-E)^2}{E}+\\frac{(B-E)^2}{E}\\right)$, $E = \\frac{A+B}{2}$로 bin마다 DI를 구하고, TAD 경계가 어디에 있는지 쓰시오.",
+     "model_answer": "세 bin 모두 $E = (A+B)/2 = 100$이다.\n\n1. **bin 1**: $\\frac{(40-100)^2}{100} + \\frac{(160-100)^2}{100} = 36 + 36 = 72$다. B > A이므로 부호는 +1이다. **DI = +72**다.\n2. **bin 2**: $\\frac{(150-100)^2}{100} + \\frac{(50-100)^2}{100} = 25 + 25 = 50$이다. B < A이므로 부호는 −1이다. **DI = −50**이다.\n3. **bin 3**: $\\frac{(20-100)^2}{100} + \\frac{(180-100)^2}{100} = 64 + 64 = 128$이다. 부호는 +1이다. **DI = +128**이다.\n\n**해석**: DI가 +이면 downstream으로 치우친다. TAD의 왼쪽 끝 부근이다. DI가 −이면 upstream으로 치우친다. TAD의 오른쪽 끝 부근이다. bin 1(+)에서 bin 2(−)로 가는 것은 한 TAD 안의 변화다. bin 2(−)에서 bin 3(+)으로 바뀌는 자리에서 다음 TAD가 시작된다. 따라서 **TAD 경계는 bin 2와 bin 3 사이**다.\n\n(week14 p29–31)",
+     "rubric": [
+      {
+       "pts": 3,
+       "text": "DI 세 값 +72, −50, +128 (각 1점, 부호 틀리면 0점)"
+      },
+      {
+       "pts": 1,
+       "text": "+는 downstream 치우침(TAD 왼쪽 끝), −는 upstream 치우침(오른쪽 끝)"
+      },
+      {
+       "pts": 1,
+       "text": "경계는 DI가 −에서 +로 바뀌는 bin 2와 bin 3 사이"
+      }
+     ],
+     "mistakes": [
+      "부호 항을 빠뜨려 모두 양수로 쓴다.",
+      "+에서 −로 바뀌는 bin 1과 bin 2 사이를 경계로 쓴다.",
+      "E를 A나 B 중 하나로 잡아 계산한다."
+     ]
+    }
+   ]
+  }
+ ]
+});
+</script>
+<script>
+(function () {
+  "use strict";
+  const DATA = window.MOCK_EXAM;
+  // 과목별 문구·설정(build_mock.py가 course.json의 mock 섹션으로 채운다)
+  const CONF = window.MOCK_CONF || {};
+  const MATH = !!CONF.math;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+  const KEY = (id) => CONF.ls + "mock.v1." + id;
+
+  if (!DATA) {
+    document.body.innerHTML = "<p style='padding:24px'>문제 데이터를 불러오지 못했습니다. build_mock.py로 다시 만드세요.</p>";
+    return;
+  }
+
+  // ── storage (실패해도 동작) ──
+  let storageOk = true;
+  const mem = {};
+  function load(id) {
+    try { const s = localStorage.getItem(KEY(id)); if (s) return JSON.parse(s); }
+    catch (e) { storageOk = false; }
+    return mem[id] || { answers: {}, submittedAt: null, updatedAt: null };
+  }
+  function save(id, st) {
+    mem[id] = st;
+    try { localStorage.setItem(KEY(id), JSON.stringify(st)); }
+    catch (e) { storageOk = false; $("#storageWarn").hidden = false; }
+  }
+  try { localStorage.setItem(CONF.ls + "mock.probe", "1"); localStorage.removeItem(CONF.ls + "mock.probe"); }
+  catch (e) { storageOk = false; }
+
+  // ── 미니 마크다운 렌더러 (문단, 굵게, 기울임, __밑줄__, 코드, 목록 1단 중첩, 표, > 인용, $$수식$$은 수식 과목만) ──
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function inline(s) {
+    // 수식($...$)과 코드(`...`)를 먼저 자리표시자로 빼 두고, 나머지에만 굵게/기울임 적용
+    const keep = [];
+    const ph = (html) => "\u0000" + (keep.push(html) - 1) + "\u0000";
+    s = s.replace(MATH ? /\$\$[\s\S]*?\$\$|\$[^$\n]+\$|`[^`]+`/g : /`[^`]+`/g, (m) =>
+      m[0] === "`" ? ph("<code>" + esc(m.slice(1, -1)) + "</code>") : ph(esc(m)));
+    s = esc(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*\w])\*(?=\S)([^*\n]*?\S)\*(?![*\w])/g, "$1<em>$2</em>");
+    // __밑줄__ 은 mock.underline 과목만: 파이썬 __init__ 같은 이름이 밑줄로 바뀌지 않게 기본은 끈다
+    if (CONF.underline) s = s.replace(/__(.+?)__/g, "<u>$1</u>");
+    return s.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[+i]);
+  }
+  function splitRow(line) {
+    const cells = []; let cur = "", inMath = false;
+    const t = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+    for (const ch of t) {
+      if (ch === "$" && MATH) inMath = !inMath;
+      if (ch === "|" && !inMath) { cells.push(cur.trim()); cur = ""; } else cur += ch;
+    }
+    cells.push(cur.trim());
+    return cells;
+  }
+  function md(src) {
+    if (!src) return "";
+    const lines = src.split("\n");
+    let html = "", i = 0;
+    let para = [];
+    const flush = () => { if (para.length) { html += "<p>" + para.map(inline).join("<br>") + "</p>"; para = []; } };
+    while (i < lines.length) {
+      const line = lines[i];
+      const t = line.trim();
+      if (!t) { flush(); i++; continue; }
+      if (MATH && t.startsWith("$$")) {
+        flush();
+        let buf = t;
+        if (!(t.length > 2 && t.endsWith("$$"))) {
+          i++;
+          while (i < lines.length && !lines[i].trim().endsWith("$$")) { buf += "\n" + lines[i]; i++; }
+          if (i < lines.length) buf += "\n" + lines[i];
+        }
+        html += '<div class="math-display">' + esc(buf) + "</div>";
+        i++; continue;
+      }
+      if (t.startsWith(">")) {
+        flush();
+        const q = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) { q.push(lines[i].replace(/^\s*>\s?/, "")); i++; }
+        html += "<blockquote>" + md(q.join("\n")) + "</blockquote>";
+        continue;
+      }
+      if (t.startsWith("|")) {
+        flush();
+        const rows = [];
+        while (i < lines.length && lines[i].trim().startsWith("|")) { rows.push(lines[i]); i++; }
+        const head = splitRow(rows[0]);
+        const body = rows.slice(1).filter((r) => !/^\s*\|?\s*:?-{2,}/.test(r));
+        html += '<div class="tbl"><table><thead><tr>' + head.map((c) => "<th>" + inline(c) + "</th>").join("") +
+          "</tr></thead><tbody>" + body.map((r) => "<tr>" + splitRow(r).map((c) => "<td>" + inline(c) + "</td>").join("") + "</tr>").join("") +
+          "</tbody></table></div>";
+        continue;
+      }
+      const ul = /^[-*]\s+/, ol = /^\d+[.)]\s+/;
+      if (ul.test(t) && !/^\s{2,}/.test(line) || ol.test(t) && !/^\s{2,}/.test(line)) {
+        flush();
+        const isOl = ol.test(t);
+        const re = isOl ? ol : ul;
+        let out = isOl ? "<ol>" : "<ul>";
+        let openLi = false, sub = null;
+        while (i < lines.length) {
+          const L = lines[i], T = L.trim();
+          if (!T) break;
+          const nested = /^\s{2,}[-*]\s+/.test(L);
+          if (nested) {
+            if (!sub) sub = [];
+            sub.push("<li>" + inline(T.replace(ul, "")) + "</li>");
+            i++; continue;
+          }
+          if (re.test(T)) {
+            if (sub) { out += "<ul>" + sub.join("") + "</ul>"; sub = null; }
+            if (openLi) out += "</li>";
+            out += "<li>" + inline(T.replace(re, ""));
+            openLi = true; i++; continue;
+          }
+          if ((MATH && T.startsWith("$$")) || T.startsWith("|") || T.startsWith(">") || (isOl ? ul : ol).test(T)) break;
+          // 이어지는 줄
+          if (sub) { out += "<ul>" + sub.join("") + "</ul>"; sub = null; }
+          out += "<br>" + inline(T); i++;
+        }
+        if (sub) out += "<ul>" + sub.join("") + "</ul>";
+        if (openLi) out += "</li>";
+        html += out + (isOl ? "</ol>" : "</ul>");
+        continue;
+      }
+      para.push(t); i++;
+    }
+    flush();
+    return html;
+  }
+
+  window.renderMath = function (el) {
+    if (!window.renderMathInElement || !el) return;
+    try {
+      window.renderMathInElement(el, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+        ],
+        throwOnError: false,
+        ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code", "option"],
+      });
+    } catch (e) { /* 수식 렌더 실패 시 원문 TeX 그대로 둠 */ }
+  };
+
+  // ── 상태 ──
+  let cur = null; // 현재 세트
+  let st = null;  // 현재 세트 상태
+  const parts = (set) => set.questions.flatMap((q) => q.parts);
+  const answered = (set, s) => parts(set).filter((p) => (s.answers[p.id] || "").trim()).length;
+  const fmtDate = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso), z = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
+  };
+
+  // ── HOME ──
+  function renderHome() {
+    cur = null;
+    $("#viewHome").hidden = false; $("#viewExam").hidden = true; document.body.classList.remove("in-exam");
+    ["#btnHome", "#btnExport", "#btnSubmit"].forEach((s) => ($(s).hidden = true));
+    $("#brandSet").textContent = "";
+    document.title = CONF.title;
+    toTop();
+    const m = DATA.meta;
+    $("#metaList").innerHTML = [m.exam].concat(m.style || []).map((x) => "<li>" + inline(x) + "</li>").join("") +
+      (m.scope && m.scope.length ? "<li>범위: " + m.scope.map(inline).join(" · ") + "</li>" : "");
+    $("#storageWarn").hidden = storageOk;
+    $("#setList").innerHTML = DATA.sets.map((set) => {
+      const s = load(set.id), n = answered(set, s), tot = parts(set).length;
+      const status = s.submittedAt ? `<span class="pill done">제출함 · ${fmtDate(s.submittedAt)}</span>`
+        : n ? `<span class="pill prog">작성 중 · ${n}/${tot}</span>` : `<span class="pill">미응시</span>`;
+      return `<div class="card set-card">
+        <h3>${inline(set.title)}</h3>
+        <div class="sub">${inline(set.subtitle || "")}</div>
+        <ol>${set.questions.map((q) => `<li>${inline(q.title)} <span class="pts">· ${q.points}점</span></li>`).join("")}</ol>
+        <div class="row">${status}<span style="flex:1"></span>
+          <button class="btn primary" data-open="${set.id}">${s.submittedAt ? "결과 보기" : n ? "이어 풀기" : "시작"}</button></div>
+      </div>`;
+    }).join("");
+    $$("[data-open]").forEach((b) => b.addEventListener("click", () => openSet(b.dataset.open)));
+    if (location.hash) history.replaceState(null, "", location.pathname);
+  }
+
+  // ── EXAM ──
+  function openSet(id) {
+    const set = DATA.sets.find((s) => s.id === id);
+    if (!set) return renderHome();
+    cur = set; st = load(id);
+    $("#viewHome").hidden = true; $("#viewExam").hidden = false; document.body.classList.add("in-exam");
+    ["#btnHome", "#btnExport", "#btnSubmit"].forEach((s) => ($(s).hidden = false));
+    $("#brandSet").textContent = "· " + set.title;
+    document.title = set.title + " · " + CONF.title;
+    $("#examTitle").textContent = set.title;
+    $("#examSub").textContent = (set.subtitle || "") + (set.duration_min ? " · 약 " + set.duration_min + "분" : CONF.per_question_min ? " · 문항당 약 " + CONF.per_question_min + "분 권장" : "");
+    if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+
+    $("#questions").innerHTML = set.questions.map((q, qi) => `
+      <article class="card q" id="q-${q.id}">
+        <div class="q-head">
+          <span class="q-no">Q${qi + 1}</span>
+          <span class="q-title">${inline(q.title)}</span>
+          <span class="q-meta"><span class="pill">${inline(q.topic)}</span><span>${q.points}점${q.suggested_min || CONF.per_question_min ? " · 약 " + (q.suggested_min || CONF.per_question_min) + "분" : ""}</span><span>ID ${q.id}</span></span>
+        </div>
+        ${q.intro_en ? `<div class="md intro">${md(q.intro_en)}</div>` : ""}
+        ${q.intro_ko ? `<div class="md ko">${md(q.intro_ko)}</div>` : ""}
+        ${q.parts.map((p) => `
+          <section class="part" data-part="${p.id}">
+            <div class="part-head">
+              <span class="plabel">${inline(p.label)}</span>
+              <span class="badge ${p.type === "long" ? "long" : "short"}">${p.type === "long" ? "서술" : "단답"}</span>
+              <span class="pts">${p.points}점 · ${p.id}</span>
+            </div>
+            <div class="md prompt">${md(p.prompt_en)}</div>
+            ${p.prompt_ko ? `<div class="md ko">${md(p.prompt_ko)}</div>` : ""}
+            <textarea class="ans ${p.type === "long" ? "long" : ""}" data-id="${p.id}" spellcheck="false"
+              placeholder="${esc(CONF.placeholder || "")}"></textarea>
+            <div class="ans-foot"><span class="len" data-len="${p.id}"></span></div>
+            <div class="keyslot" data-key="${p.id}"></div>
+          </section>`).join("")}
+      </article>`).join("");
+
+    $$("textarea.ans").forEach((ta) => {
+      ta.value = st.answers[ta.dataset.id] || "";
+      updateLen(ta);
+      ta.addEventListener("input", () => {
+        st.answers[ta.dataset.id] = ta.value;
+        st.updatedAt = new Date().toISOString();
+        save(cur.id, st);
+        updateLen(ta); renderNav();
+      });
+    });
+    applySubmitted();
+    renderNav();
+    window.renderMath($("#viewExam"));
+    toTop();
+  }
+
+  function updateLen(ta) {
+    const n = ta.value.trim().length;
+    $(`[data-len="${ta.dataset.id}"]`).textContent = n ? `${n}자 · 저장됨` : "";
+  }
+
+  function renderNav() {
+    if (!cur) return;
+    $("#qnav").innerHTML = cur.questions.map((q, qi) => {
+      const n = q.parts.filter((p) => (st.answers[p.id] || "").trim()).length;
+      return `<button class="qchip ${n === q.parts.length ? "full" : ""}" data-jump="${q.id}"><b>Q${qi + 1}</b><span class="cnt">${n}/${q.parts.length}</span></button>`;
+    }).join("");
+    $$("[data-jump]").forEach((b) => b.addEventListener("click", () =>
+      document.getElementById("q-" + b.dataset.jump).scrollIntoView({ behavior: "smooth", block: "start" })));
+  }
+
+  function keyHtml(p) {
+    return `<details class="key"><summary>모범답안 · 채점기준 (${p.points}점)</summary><div class="key-body md">
+      <div class="kblk ans"><div class="kt">모범답안${CONF.answer_note ? `<small>${esc(CONF.answer_note)}</small>` : ""}</div>${md(p.model_answer)}</div>
+      <div class="kblk rub"><div class="kt">채점기준</div><ul class="rubric">${p.rubric.map((r) => `<li><span class="rp">${r.pts}점</span>${inline(r.text)}</li>`).join("")}</ul></div>
+      ${p.mistakes && p.mistakes.length ? `<div class="kblk mis"><div class="kt">흔한 실수</div><ul>${p.mistakes.map((x) => `<li>${inline(x)}</li>`).join("")}</ul></div>` : ""}
+    </div></details>`;
+  }
+
+  function applySubmitted() {
+    const sub = !!st.submittedAt;
+    $$("textarea.ans").forEach((ta) => (ta.readOnly = sub));
+    $("#btnSubmit").disabled = sub;
+    $("#btnSubmit").innerHTML = sub ? "제출<span class=\"long\"> 완료</span>" : "제출<span class=\"long\"> · 모범답안 보기</span>";
+    const b = $("#submittedBanner");
+    b.hidden = !sub;
+    if (sub) {
+      b.innerHTML = `${fmtDate(st.submittedAt)} 제출 · ${answered(cur, st)}/${parts(cur).length} 파트 작성. 각 파트 아래에서 모범답안을 펼쳐 볼 수 있어요. 채점은 <b>내보내기</b>로.`;
+      cur.questions.forEach((q) => q.parts.forEach((p) => { $(`[data-key="${p.id}"]`).innerHTML = keyHtml(p); }));
+      window.renderMath($("#questions"));
+    } else {
+      $$(".keyslot").forEach((k) => (k.innerHTML = ""));
+    }
+  }
+
+  // ── 내보내기 ──
+  const fence = (s) => {
+    const t = (s || "").trim();
+    if (!t) return "(무응답)";
+    const f = t.includes("~~~") ? "````" : "~~~";
+    return f + "text\n" + t + "\n" + f;
+  };
+  // 문제 데이터는 이 HTML 안의 script#exam-data-<세트> 블록에 들어 있다
+  function dataFileFor(set) { return CONF.file || "mock_exam.html"; }
+
+  function exportCC(set, s) {
+    const n = answered(set, s), tot = parts(set).length;
+    const out = [];
+    out.push(`# ${CONF.title} 채점 요청 — ${set.title} (Claude Code용)`, "");
+    out.push(`- 내보낸 시각: ${fmtDate(new Date().toISOString())}`);
+    out.push(`- 상태: ${s.submittedAt ? "제출함 (" + fmtDate(s.submittedAt) + ")" : "미제출"} · 작성 ${n}/${tot} 파트`);
+    out.push(`- 문제·모범답안·채점기준: 같은 폴더 \`${dataFileFor(set)}\` 안에 내장된 세트 ${set.id} 데이터 (\`"id": "${set.questions[0].parts[0].id}"\` 처럼 파트 ID로 검색)`);
+    // 웹(예: GitHub Pages)에서 풀었으면 원본 주소도 남긴다: 폴더에 파일이 없을 때 이 주소에서 받아 같은 방식으로 찾으면 된다
+    if (/^https?:$/.test(location.protocol)) out.push(`- 온라인 원본: ${location.origin}${location.pathname} (폴더에 파일이 없으면 이 주소의 HTML을 받아서 찾기)`);
+    out.push("");
+    out.push("> **채점 지침:** 아래 각 파트 ID의 `prompt_en`(문제)·`model_answer`·`rubric`·`mistakes`를 위 파일에서 찾아 rubric 배점대로 부분점수를 주세요.");
+    if (CONF.grading_note_cc) out.push("> " + CONF.grading_note_cc);
+    out.push("> 출력: ① 파트별 점수표(획득/배점) ② 파트별 피드백 — 맞은 점 / 빠진 핵심 / 틀린 개념 / 만점이 되려면 추가할 문장 ③ 총점 /" + set.questions.reduce((a, q) => a + q.points, 0) + " ④ 약점 주제와 같은 폴더 `study_guide.html`(" + (CONF.guide_label || "학습노트") + ")에서 복습할 섹션.", "");
+    set.questions.forEach((q, qi) => {
+      out.push(`## Q${qi + 1}. ${q.id} — ${q.title} (${q.points}점)`, "");
+      q.parts.forEach((p) => {
+        out.push(`### ${p.id} ${p.label} · ${p.type === "long" ? "서술" : "단답"} · ${p.points}점`, fence(s.answers[p.id]), "");
+      });
+    });
+    return out.join("\n");
+  }
+
+  function exportFull(set, s) {
+    const m = DATA.meta, total = set.questions.reduce((a, q) => a + q.points, 0);
+    const n = answered(set, s), tot = parts(set).length;
+    const out = [];
+    out.push(`# ${CONF.export_title} — ${set.title} 채점 요청`, "");
+    out.push("## 0. 채점자(당신)에게", "");
+    out.push("당신은 아래 과목의 조교입니다. 학생이 중간고사 대비 모의고사를 풀었습니다. 각 문항의 **모범답안과 채점기준(rubric)** 을 근거로 학생 답안을 채점하고, 시험 전에 보완할 점을 알려 주세요.", "");
+    const rules = ["각 파트는 rubric 항목별 배점대로 부분점수(0.5점 단위)를 줍니다. 모범답안과 표현이 달라도 개념이 맞으면 인정합니다."]
+      .concat(CONF.grading_rules || [],
+        ["개념 오류는 명확히 지적하고 올바른 설명을 짧게 덧붙이세요. '흔한 실수' 목록에 해당하면 그렇다고 알려 주세요.",
+          "무응답 파트는 0점이며, 그 파트의 핵심을 3줄 이내로 요약해 주세요."]);
+    out.push("**채점 원칙**", ...rules.map((r, i) => (i + 1) + ". " + r), "");
+    out.push("**출력 형식**",
+      "1. 파트별 점수표 (파트 ID · 획득 / 배점)",
+      "2. 파트별 피드백: 맞은 점 / 빠진 핵심 / 틀린 개념 / 만점이 되려면 추가할 문장(학생 답안 스타일로 짧게)",
+      `3. 총점 / ${total}`,
+      "4. 약점 주제 요약과 시험 전 우선 복습할 개념 3–5개", "");
+    out.push("## 1. 과목·시험 배경", "");
+    out.push(`- 과목: ${m.course}`, `- 시험: ${m.exam}`);
+    m.style.forEach((x) => out.push("- " + x));
+    out.push("- 시험 범위:");
+    m.scope.forEach((x) => out.push("  - " + x));
+    out.push(...(CONF.format_note ? ["- " + CONF.format_note] : []), "");
+    out.push("## 2. 응시 정보", "");
+    out.push(`- 세트: ${set.title} — ${set.subtitle || ""}`,
+      `- 상태: ${s.submittedAt ? "제출함 (" + fmtDate(s.submittedAt) + ")" : "미제출"} · 작성 ${n}/${tot} 파트`,
+      `- 내보낸 시각: ${fmtDate(new Date().toISOString())}`, "");
+    out.push("## 3. 문항별 문제 · 모범답안 · 채점기준 · 학생 답안", "");
+    set.questions.forEach((q, qi) => {
+      out.push(`### Q${qi + 1} (${q.id}). ${q.title} — ${q.points}점 · 주제: ${q.topic}`, "");
+      if (q.intro_en) out.push(q.intro_ko ? "**공통 지문 (EN):** " + q.intro_en : "**공통 지문:**\n\n" + q.intro_en, "");
+      if (q.intro_ko) out.push("**공통 지문 (KO):** " + q.intro_ko, "");
+      q.parts.forEach((p) => {
+        out.push(`#### ${p.id} ${p.label} · ${p.type === "long" ? "서술형" : "단답형"} · ${p.points}점`, "");
+        out.push((p.prompt_ko ? "**문제 (EN):** " : "**문제:** ") + p.prompt_en, "");
+        if (p.prompt_ko) out.push("**문제 (KO):** " + p.prompt_ko, "");
+        out.push("**모범답안:**", "", p.model_answer, "");
+        out.push("**채점기준:**");
+        p.rubric.forEach((r) => out.push(`- (${r.pts}점) ${r.text}`));
+        out.push("");
+        if (p.mistakes && p.mistakes.length) { out.push("**흔한 실수:**"); p.mistakes.forEach((x) => out.push("- " + x)); out.push(""); }
+        out.push("**▶ 학생 답안:**", "", fence(s.answers[p.id]), "", "---", "");
+      });
+    });
+    return out.join("\n");
+  }
+
+  let mode = "cc";
+  function refreshPreview() {
+    $("#preview").value = mode === "cc" ? exportCC(cur, st) : exportFull(cur, st);
+    $$(".opt").forEach((o) => o.classList.toggle("on", o.dataset.mode === mode));
+    $("#dlgMsg").textContent = "";
+  }
+  function fileName() {
+    const d = new Date(), z = (n) => String(n).padStart(2, "0");
+    const stamp = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`;
+    return `mock_${cur.id}_${mode === "cc" ? "claudecode" : "full"}_${stamp}.md`;
+  }
+  function download() {
+    const blob = new Blob([$("#preview").value], { type: "text/markdown;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    $("#dlgMsg").textContent = a.download + " 다운로드";
+  }
+  async function copy() {
+    const text = $("#preview").value;
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { /* 대체 경로 */ }
+    if (!ok) {
+      const ta = $("#preview"); ta.focus(); ta.select();
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    }
+    $("#dlgMsg").textContent = ok ? "복사됨" : "복사 실패 — 미리보기에서 직접 선택해 복사하세요";
+  }
+
+
+  // ── 화면 전환 직후 스크롤 ──
+  // 세트를 열거나 목록으로 돌아가면 맨 위에서 시작해야 한다. 끝까지 스크롤한 직후에는 트랙패드 관성 신호가
+  // 1~3초 더 오는데(화면이 끝이라 안 보일 뿐), 그대로 두면 새 화면을 끌어내린다(사파리에서 재현).
+  // 관성이 이어지는 중에 바꿨을 때만 창 스크롤을 끄고(html.navlock) 이어지는 관성 신호를 버린다.
+  // 그 사이 새로 하는 스크롤(끊겼다 다시 옴·반대 방향·점점 빨라짐)은 코드가 직접 반영한다 → 새 스크롤은 막히지 않는다.
+  let lastWheel = { t: -1e9, gap: 16, mag: 0, rate: 0, jump: false, dir: 0 }, guard = null;
+  const html = document.documentElement;
+  function guardEnd() {
+    if (!guard) return;
+    clearTimeout(guard.endT); clearTimeout(guard.capT);
+    html.classList.remove("navlock"); guard = null;
+  }
+  function toTop() {
+    guardEnd();
+    window.scrollTo(0, 0);
+    const now = performance.now();
+    if (now - lastWheel.t >= 150) return;            // 관성 없이 바꾼 경우: 아무것도 안 함
+    const g = guard = { t0: now, mode: "momentum", pend: 0, endT: 0, capT: 0 };
+    html.classList.add("navlock");
+    g.endT = setTimeout(() => { if (guard === g) guardEnd(); }, 120);
+    g.capT = setTimeout(() => { if (guard === g && g.mode === "momentum") guardEnd(); }, 4000);
+  }
+  window.addEventListener("wheel", (e) => {
+    const now = performance.now();
+    let ts = e.timeStamp; if (!(ts > 0 && ts <= now + 50)) ts = now;
+    let dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1);
+    const mag = Math.abs(dy) + Math.abs(e.deltaX), dir = dy > 0 ? 1 : dy < 0 ? -1 : 0, gap = ts - lastWheel.t;
+    // 관성은 점점 줄어들기만 한다. 두 번 연속 25% 넘게 커지면 새 손짓. 간격이 길면(밀려서 합쳐진 신호) ms당 이동량으로 비교.
+    const rate = mag / Math.max(gap, 8), byDelta = gap < lastWheel.gap * 1.6 + 4;
+    const jump = gap < 400 && (byDelta ? mag > lastWheel.mag * 1.25 + 1 : rate > lastWheel.rate * 1.3 + 0.15);
+    const reversed = dir && lastWheel.dir && dir !== lastWheel.dir, prevJump = lastWheel.jump;
+    lastWheel = { t: ts, gap: Math.min(gap, 60), mag, rate, jump, dir: dir || lastWheel.dir };
+    const g = guard; if (!g) return;
+    clearTimeout(g.endT);
+    g.endT = setTimeout(() => { if (guard === g) guardEnd(); }, 120);
+    if (g.mode === "momentum") {
+      const early = ts - g.t0 < 250;               // 새 화면을 그리느라 신호가 밀려 간격이 벌어질 수 있음
+      const fresh = (!early && gap >= 60) || reversed || (jump && prevJump);
+      if (!fresh) { g.pend = jump ? dy : 0; return; }
+      g.mode = "manual"; clearTimeout(g.capT);
+      if (jump && prevJump) dy += g.pend;
+    }
+    window.scrollBy(0, dy);                         // 잠금 중이라 브라우저 대신 직접 움직인다
+  }, { capture: true, passive: true });
+  ["keydown", "pointerdown", "touchstart"].forEach((ev) => window.addEventListener(ev, (e) => {
+    if (ev === "keydown" && /^(Shift|Meta|Control|Alt|CapsLock|Fn)$/.test(e.key)) return;
+    guardEnd();
+  }, { capture: true, passive: true }));
+  window.addEventListener("scroll", () => { if (guard && guard.mode === "momentum" && window.scrollY) window.scrollTo(0, 0); }, { passive: true });
+
+  // ── 이벤트 ──
+  $("#btnHome").addEventListener("click", renderHome);
+  $("#btnSubmit").addEventListener("click", () => {
+    if (!cur || st.submittedAt) return;
+    const n = answered(cur, st), tot = parts(cur).length;
+    if (!confirm(`제출하면 모범답안이 열리고 답안 수정이 잠깁니다.\n작성 ${n}/${tot} 파트. 제출할까요?`)) return;
+    st.submittedAt = new Date().toISOString();
+    save(cur.id, st);
+    applySubmitted();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  $("#btnReset").addEventListener("click", () => {
+    if (!cur) return;
+    if (!confirm(`${cur.title}의 답안을 모두 지우고 처음부터 다시 풀까요?\n(필요하면 먼저 내보내기로 저장하세요)`)) return;
+    st = { answers: {}, submittedAt: null, updatedAt: null };
+    save(cur.id, st);
+    try { localStorage.removeItem(KEY(cur.id)); } catch (e) { /* 무시 */ }
+    openSet(cur.id);
+  });
+  // 한국어 번역 토글(영어 문제 과목만; 없으면 건너뜀)
+  const tk = $("#toggleKo");
+  if (tk) {
+    tk.addEventListener("change", (e) => {
+      document.body.classList.toggle("hide-ko", !e.target.checked);
+      try { localStorage.setItem(CONF.ls + "mock.ko", e.target.checked ? "1" : "0"); } catch (err) { /* 무시 */ }
+    });
+    try { if (localStorage.getItem(CONF.ls + "mock.ko") === "0") { tk.checked = false; document.body.classList.add("hide-ko"); } } catch (e) { /* 무시 */ }
+  }
+
+  const dlg = $("#dlgExport");
+  $("#btnExport").addEventListener("click", () => { if (!cur) return; refreshPreview(); dlg.showModal(); });
+  $("#dlgClose").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  $$('input[name="mode"]').forEach((r) => r.addEventListener("change", () => { mode = r.value; refreshPreview(); }));
+  $("#btnCopy").addEventListener("click", copy);
+  $("#btnDownload").addEventListener("click", download);
+
+  window.addEventListener("hashchange", () => {
+    const id = location.hash.slice(1);
+    if (id && (!cur || cur.id !== id)) openSet(id);
+    else if (!id && cur) renderHome();
+  });
+
+  const initial = location.hash.slice(1);
+  if (initial && DATA.sets.some((s) => s.id === initial)) openSet(initial); else renderHome();
+})();
+</script>
+<script>window.renderMath && window.renderMath(document.body);</script>
+</body>
+</html>
